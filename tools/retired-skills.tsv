@@ -2,4 +2,3 @@
 # Format: <retired>\t<replacement>\t<migration>
 auto-review-loop-minimax	auto-review-loop-llm	merged-into-llm-minimax-compat
 gemini-search	research-lit	merged-into-sources-gemini
-paper-poster	paper-poster-html	redirect

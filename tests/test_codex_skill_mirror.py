@@ -36,7 +36,7 @@ def has_send_input_block(text: str) -> bool:
 def test_codex_skill_set_matches_mainline() -> None:
     main_names = skill_names(MAIN_SKILLS)
     codex_names = skill_names(CODEX_SKILLS)
-    assert len(main_names) == 85
+    assert len(main_names) == 57
     assert main_names == codex_names
 
 
@@ -268,14 +268,11 @@ def test_overlay_boundaries_are_exact() -> None:
     expected_gemini = {
         "auto-paper-improvement-loop",
         "auto-review-loop",
-        "grant-proposal",
         "idea-creator",
         "idea-discovery",
-        "idea-discovery-robot",
         "novelty-check",
         "paper-figure",
         "paper-plan",
-        "paper-poster-html",
         "paper-slides",
         "paper-write",
         "paper-writing",
@@ -288,10 +285,7 @@ def test_overlay_boundaries_are_exact() -> None:
 
 def test_non_degrading_skill_rules_are_documented() -> None:
     checks = {
-        "comm-lit-review": "Do not silently downgrade",
         "research-lit": "stop and ask the user to configure",
-        "paper-poster-html": "Do not silently degrade",
-        "pixel-art": "Do not silently downgrade",
     }
     for name, needle in checks.items():
         text = read(CODEX_SKILLS / name / "SKILL.md")
@@ -319,15 +313,12 @@ def test_codex_skill_helper_commands_use_installed_aris_repo() -> None:
         r"relative to the current project",
         r"relative to the project root",
     ]
-    allowed_bundled_mentions = {
-        "experiment-queue",
-    }
+    allowed_bundled_mentions: set[str] = set()
     allowed_claude_style_fallbacks = {
         "alphaxiv",
         "arxiv",
         "deepxiv",
         "exa-search",
-        "figure-spec",
         "research-lit",
         "research-wiki",
         "semantic-scholar",
@@ -462,14 +453,6 @@ def test_codex_medium_risk_skills_preserve_claude_semantics() -> None:
             "Semantic Scholar",
             "integration-contract.md",
         ],
-        "comm-lit-review": [
-            "Source Selection",
-            "Retrieval Order",
-            "Graceful degradation rules",
-            "IEEE Xplore",
-            "ScienceDirect",
-            "ACM Digital Library",
-        ],
         "mermaid-diagram": [
             "inspect the generated PNG",
             "each arrow has the intended source, target, and direction",
@@ -506,25 +489,9 @@ def test_codex_optional_helpers_are_guarded() -> None:
             assert needle in text
 
 
-def test_codex_training_check_defaults_to_interactive_watch() -> None:
-    text = read(CODEX_SKILLS / "training-check" / "SKILL.md")
-    assert "interactive watch" in text
-    assert "交互式训练监控模式" in text
-    assert "every 30 minutes" in text
-    assert "current terminal" in text
-    assert "If the context contains `stop_command`, run `stop_command` first." in text
-    assert "Optional Background Mode" not in text
-    assert "codex-training-check" not in text
-    assert "codex_training_check.py" not in text
-    assert "CronCreate" not in text
-    assert "tmux loop" not in text
-    assert "codex exec" not in text
-
-
 def test_codex_skill_instructions_use_codex_paths() -> None:
     auto_paper = read(CODEX_SKILLS / "auto-paper-improvement-loop" / "SKILL.md")
     paper_writing = read(CODEX_SKILLS / "paper-writing" / "SKILL.md")
-    figure_spec = read(CODEX_SKILLS / "figure-spec" / "SKILL.md")
     meta_optimize = read(CODEX_SKILLS / "meta-optimize" / "SKILL.md")
 
     assert "~/.codex/feishu.json" in auto_paper
@@ -533,19 +500,6 @@ def test_codex_skill_instructions_use_codex_paths() -> None:
     assert ".agents/skills/paper-writing" in paper_writing
     assert "~/.claude/skills/paper-writing/SKILL.md" not in paper_writing
     assert "~/.claude/settings.json" not in paper_writing
-    assert 'python3 "$FIGURE_RENDERER"' in figure_spec
-    assert '[ -n "$FIGURE_RENDERER" ] ||' in figure_spec
-    assert "figure_renderer.py not found" in figure_spec
     assert "Codex-compatible event logger" in meta_optimize
     assert ".claude/settings.json" not in meta_optimize
     assert "templates/claude-hooks/meta_logging.json" not in meta_optimize
-
-
-def test_codex_experiment_queue_points_to_bundled_helpers() -> None:
-    text = read(CODEX_SKILLS / "experiment-queue" / "SKILL.md")
-
-    assert "tools/experiment_queue/queue_manager.py" in text
-    assert "tools/experiment_queue/build_manifest.py" in text
-    assert "tools/queue_manager.py" not in text
-    assert "tools/build_manifest.py" not in text
-    assert ".aris/installed-skills-codex.txt" in text

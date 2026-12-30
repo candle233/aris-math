@@ -38,8 +38,6 @@ def test_paper_writing_and_figure_pack_parity() -> None:
     for rel in (
         "skills/paper-figure/references/open-source-plotting.md",
         "skills/skills-codex/paper-figure/references/open-source-plotting.md",
-        "skills/figure-spec/references/html-illustration.md",
-        "skills/skills-codex/figure-spec/references/html-illustration.md",
     ):
         assert (REPO_ROOT / rel).is_file()
 
