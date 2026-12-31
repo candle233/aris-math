@@ -109,6 +109,12 @@ def test_pruning_audit_detects_merge_demote_retire_and_protects_safety_gates(tmp
         "---\nname: proof-checker\ndescription: \"Verify mathematical proofs rigorously\"\nallowed-tools: Read\n---\n# Proof Checker\n",
         encoding="utf-8",
     )
+    analysis = sdir / "aris-analysis"
+    analysis.mkdir()
+    (analysis / "SKILL.md").write_text(
+        "---\nname: aris-analysis\ndescription: single-problem analysis\n---\n# Analysis\n",
+        encoding="utf-8",
+    )
     # An active workflow skill
     adir = sdir / "active-workflow"
     adir.mkdir(parents=True)
@@ -134,12 +140,12 @@ def test_pruning_audit_detects_merge_demote_retire_and_protects_safety_gates(tmp
     demoted = {c["skill"] for c in report["demote_to_reference_candidates"]}
     assert {"convex-helper-a", "convex-helper-b"} <= demoted
     assert "active-workflow" not in demoted
-    assert "proof-checker" not in demoted
+    assert {"aris-analysis", "proof-checker"}.isdisjoint(demoted)
     # Unused non-protected skills flagged; protected proof-checker exempt
     retired = {c["skill"] for c in report["retire_candidates"]}
     assert {"convex-helper-a", "convex-helper-b"} == retired
-    assert "proof-checker" not in retired
-    assert "proof-checker" in PROTECTED_SKILLS
+    assert {"aris-analysis", "proof-checker"}.isdisjoint(retired)
+    assert {"aris-analysis", "proof-checker", "lean-formalize", "lean4"} <= PROTECTED_SKILLS
 
 
 def test_pruning_cli_and_meta_optimize_mirror_wiring() -> None:

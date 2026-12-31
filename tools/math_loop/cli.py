@@ -76,7 +76,8 @@ def parser():
     start.add_argument("--strict", action="store_true", help="provisional reviews cannot advance workflow phases")
     start.add_argument("--executor", default="codex")
     subs.add_parser("event", help="fetch one full observation").add_argument("step", type=int)
-    for op in ("status", "next", "snapshot", "dispatch", "export"):
+    subs.add_parser("snapshot").add_argument("--jsonl", action="store_true", help="stream records for routes.py")
+    for op in ("status", "next", "dispatch", "export"):
         subs.add_parser(op)
     for cmd in (start, subs.add_parser("run"), subs.add_parser("resume")):
         cmd.add_argument("--backend", choices=("local", "stdio"), required=cmd.prog.endswith(" run"),
@@ -166,7 +167,11 @@ def main():
     args = parser().parse_args()
     try:
         result = execute(args)
-        output(brief(result) if args.brief else result)
+        if args.op == "snapshot" and args.jsonl:
+            for row in result:
+                output(row)
+        else:
+            output(brief(result) if args.brief else result)
     except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, RuntimeError) as exc:
         print(encode({"error": str(exc), "proof_verdict": None}), file=sys.stderr)
         return 2

@@ -23,11 +23,8 @@ Load [`../../references/assumption-checklist.md`](../../references/assumption-ch
 ## Backend Resolution (MCP-first, CLI fallback)
 
 1. If `mcp__math-rag__*` tools are available, call `kb_verify_source`, `kb_check_assumptions`, `kb_graph`, and `kb_get`.
-2. Otherwise resolve `$RAG_CLI`:
-   ```bash
-   RAG_CLI="tools/math_rag/cli.py"
-   [ -f "$RAG_CLI" ] || { [ -f "$HOME/.aris/repo" ] && RAG_CLI="$(cat "$HOME/.aris/repo")/tools/math_rag/cli.py"; }
-   ```
+2. Without MCP, [resolve `$RAG_CLI` from the installed checkout](../../references/schema-and-separation.md#cli-fallback).
+   Resolve relative references from the physical skill directory after following its symlink or junction.
 
 ## Workflow
 

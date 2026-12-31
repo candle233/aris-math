@@ -27,9 +27,20 @@ acceptance requires actual identities, completed scope, and the applicable gate.
 The two partial overlays are frozen; [migration](skills/skills-codex/README.md#migrate-frozen-partial-overlays)
 preserves existing links and customizations.
 
-**Full catalog**: [`docs/SKILLS_CATALOG.md`](docs/SKILLS_CATALOG.md) — **59 skills**, grouped by role. Installers support `--profile core` (**36** core research skills) or `all` (**59**). Eight low-frequency or privileged skills (`meta-apply`, `citation-crosscheck`, `proof-orchestrator`, `research-implement-feature`, `auto-review-loop-llm`, `feishu-notify`, `webrouter-search`, `wiki-enrich`) are **explicit-only** (`disable-model-invocation: true` / `allow_implicit_invocation: false`) and must be invoked by name. Deep guides: [`SETUP_GUIDE.md`](SETUP_GUIDE.md) · [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) · [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
+**Full catalog**: [`docs/SKILLS_CATALOG.md`](docs/SKILLS_CATALOG.md) — **59 skills**, grouped by role. Installers support `--profile core` (**36** core research skills) or `all` (**59**). Seven low-frequency or privileged skills (`meta-apply`, `citation-crosscheck`, `proof-orchestrator`, `research-implement-feature`, `auto-review-loop-llm`, `webrouter-search`, `wiki-enrich`) are **explicit-only** (`disable-model-invocation: true` / `allow_implicit_invocation: false`) and must be invoked by name. Deep guides: [`SETUP_GUIDE.md`](SETUP_GUIDE.md) · [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) · [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
 
-Use [`/lean-formalize`](skills/lean-formalize/SKILL.md) (paired with the bundled [`/lean4`](skills/lean4/SKILL.md) tactical proving engine, subagents under `agents/`, and helper wrappers under `tools/lean4/bin/`) when the user requests Lean work or a substantial mathematical obligation benefits from formal verification. It preserves the original statement, connects the proof, and checks the final declaration and its axioms; ordinary mathematical drafting continues to use `/proof-writer`.
+Choose one theory entry by the requested deliverable. Honor an explicit skill request.
+
+| Requested work | Lead skill |
+|---|---|
+| Analysis derivation, counterexample, assumption stress test or a single proof check | `/aris-analysis` |
+| Write or complete a publication-quality proof | `/proof-writer` |
+| Audit a paper or issue a formal proof decision | `/proof-checker` alone writes `PROOF_AUDIT.json` and registers Wiki claims. The submission gate always uses it. |
+| Map statements into Lean, connect a larger formalization or check the final theorem and axioms | `/lean-formalize` coordinates `/lean4` |
+| Edit a Lean file, search Mathlib, fix a tactic or build | `/lean4` |
+| Continue a multi-run W7 proof project | `/proof-orchestrator` only when explicitly requested |
+
+Use [the storage map](plugins/aris-knowledge/references/schema-and-separation.md) for pinned sources, run snapshots and current Wiki eligibility. The [optional knowledge installer](plugins/aris-knowledge/README.md) adds the three literature workflows separately.
 
 Invocation syntax is identical across hosts:
 ```

@@ -31,7 +31,10 @@ python -B .agents/skills/aris-analysis/scripts/loop.py --run second resume
 在 ARIS 源码树使用 `skills/skills-codex/aris-analysis/scripts/loop.py`。
 复制安装时，保留安装清单及其指向的可信 ARIS 源码树，或将 `ARIS_REPO` 设为该树的绝对路径。
 `--groups theory`、`--profile all`、`--all` 都包含此技能。
-外部数学知识库仍是独立插件。Claude hooks 只是可选工具遥测，Codex 研究账本不依赖这些 hooks。
+外部数学知识库独立可选。在安装命令中加入 `--with-knowledge` 或 PowerShell 的 `-WithKnowledge`，
+即可接入三个工作流和项目内 `math-rag` 服务。用 `--without-knowledge` 或 `-WithoutKnowledge` 移除接入，保留文献库。
+详见[安装方法](../plugins/aris-knowledge/README.md)和[存储分工](../plugins/aris-knowledge/references/schema-and-separation.md)。
+Claude hooks 只是可选工具遥测，Codex 研究账本不依赖这些 hooks。
 
 ## 轻量模式与完整证据
 
@@ -127,7 +130,7 @@ python -B .agents/skills/aris-analysis/scripts/loop.py --run general observe --r
 }
 ```
 
-- `snapshot` 输出可供原有路线检查器使用的版本化对象数组。`derived_from` 只描述沿革。
+- `snapshot` 默认输出版本化对象数组，`snapshot --jsonl` 可直接通过管道送给 `routes.py - Analysis@1 Bound@1`。`derived_from` 只描述沿革。
   单路线取全部前提，路线之间允许替代。没有独立起点的回路无法支撑自身。
   `available_routes` 表示可继续探索，`current_reuse` 单列当前是否可引用已审查结果。
 - `changed --node L@1 --event change-1` 记录变更。`affected_routes` 和 `downstream_recheck`

@@ -23,11 +23,8 @@ Load on demand only:
 ## Backend Resolution (MCP-first, CLI fallback)
 
 1. If `mcp__math-rag__*` tools are available, call `kb_search`, `kb_packet`, `kb_graph`, and `kb_get`.
-2. Otherwise resolve `$RAG_CLI`:
-   ```bash
-   RAG_CLI="tools/math_rag/cli.py"
-   [ -f "$RAG_CLI" ] || { [ -f "$HOME/.aris/repo" ] && RAG_CLI="$(cat "$HOME/.aris/repo")/tools/math_rag/cli.py"; }
-   ```
+2. Without MCP, [resolve `$RAG_CLI` from the installed checkout](../../references/schema-and-separation.md#cli-fallback).
+   Resolve relative references from the physical skill directory after following its symlink or junction.
 
 ## Workflow (Progressive Disclosure — Do Not Flood Context)
 
@@ -77,4 +74,4 @@ Never apply a retrieved theorem directly from search scores. Save the full `refe
 
 - Present a concise candidate table: `ID | Type | Title & Source (doc, number, page/lines) | Predicates & Quantifiers | Score | Counterexamples`.
 - Explicitly preserve `proof_verdict: null` and `verification` flags — high BM25/vector similarity is a retrieval lead, **never** proof of applicability or mathematical correctness.
-- Keep external literature leads clearly distinct from internal research memory (`memory.py` / `.aris/wiki/`).
+- Keep external literature leads clearly distinct from internal research memory (`.aris/runs/math-loop.sqlite3` and `research-wiki/`).

@@ -14,7 +14,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +22,7 @@ PROTECTED_SKILLS: frozenset[str] = frozenset(
     {
         "meta-optimize",
         "meta-apply",
+        "aris-analysis",
         "proof-checker",
         "paper-claim-audit",
         "citation-audit",

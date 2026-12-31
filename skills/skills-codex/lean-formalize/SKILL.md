@@ -1,6 +1,6 @@
 ---
 name: lean-formalize
-description: "Develop and verify a mathematical proof in Lean, continue an incomplete Lean project, or audit whether it proves the original statement. Connect actual inputs to intermediate lemmas, assemble the target theorem, check its transitive axioms, and provide a reproducible handoff. Use when Lean is requested or a specific proof obligation benefits from formal verification; use proof-writer for ordinary mathematical drafting."
+description: "Coordinate substantial Lean formalization, connect a proof project to the original statement and audit the final declaration and axioms. 系统形式化、原命题对应和最终公理审计。Use lean4 for individual tactics, file edits and build errors."
 ---
 
 # Lean Formalize

@@ -1,9 +1,0 @@
-{"case":"skill_fail","hook_event_name":"PostToolUseFailure","tool_name":"Skill","tool_input":{"skill":"proof-checker","args":"审查 {marker}"}}
-{"case":"mcp_fail","hook_event_name":"PostToolUseFailure","tool_name":"mcp__codex__codex","tool_input":{"prompt":"复核 {marker}"}}
-{"case":"bash_fail","hook_event_name":"PostToolUseFailure","tool_name":"Bash","tool_input":{"command":"echo {marker}"}}
-{"case":"skill_ok","hook_event_name":"PostToolUse","tool_name":"Skill","tool_input":{"skill":"proof-checker","args":"分析 {marker}"}}
-{"case":"mcp_ok","hook_event_name":"PostToolUse","tool_name":"mcp__codex__codex","tool_input":{"prompt":"审查 {marker}"}}
-{"case":"prompt","hook_event_name":"UserPromptSubmit","prompt":"研究问题 {marker}"}
-{"case":"slash","hook_event_name":"UserPromptSubmit","prompt":"/proof-checker 仅用合成样本 {marker}"}
-{"case":"read","hook_event_name":"PostToolUse","tool_name":"Read","tool_input":{"file_path":"/synthetic/{marker}/sample.txt"}}
-{"case":"model","hook_event_name":"SessionStart","source":"startup","model":"new-synthetic-model"}

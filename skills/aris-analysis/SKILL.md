@@ -1,6 +1,6 @@
 ---
 name: aris-analysis
-description: "ARIS 数学分析与理论研究。显式 --math-loop 支持持续研究、修订、恢复和依赖复审。用于实分析、测度论、泛函分析中的定理探索、严格证明、反例构造、假设弱化、逐行证明审计和 Lean 4 核验。适合极限与求导或积分交换、一致可积性、弱收敛、算子收敛及函数空间优化的理论问题。Use for real analysis, measure theory, functional analysis, theorem discovery, proof audits and counterexamples. 不用于一般数据分析、RSI 日志诊断或行情分析。"
+description: "分析学日常推导、定理探索、反例压测、假设弱化和单题证明审查。适用于实分析、测度论、泛函分析和优化层参数导数。Use for mathematical analysis, counterexamples and single-problem checks. 显式 --math-loop 开启持续研究。论文投稿审计交给 proof-checker，系统形式化交给 lean-formalize。"
 ---
 
 # ARIS 数学分析与证明审计
@@ -9,6 +9,10 @@ description: "ARIS 数学分析与理论研究。显式 --math-loop 支持持续
 
 仅在显式 `--math-loop` 或要求持续研究时读取[循环操作指南](references/loop.md)并使用
 [研究驱动](scripts/loop.py)。普通问答不启动研究账本、W7 或自我改进。
+
+分工按交付物决定。日常推导、反例和单题检查用 `/aris-analysis`，成稿用 `/proof-writer`。
+论文投稿门禁始终由 `/proof-checker` 写入 `PROOF_AUDIT.json` 并按条件登记 Wiki claim。
+大规模形式化由 `/lean-formalize` 统筹，具体 Lean 操作交给 `/lean4`。
 
 ## 1　选择任务和参考
 

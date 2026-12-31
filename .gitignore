@@ -47,3 +47,8 @@ patent/
 
 # ARIS runtime state (per-project traces, caches, installed-skills manifest)
 .aris/
+
+# Local Antigravity handoff material (repository root only).
+/ANTIGRAVITY_PROMPT.md
+/ARIS-RSI-Antigravity.zip
+/ARIS-RSI-Antigravity/

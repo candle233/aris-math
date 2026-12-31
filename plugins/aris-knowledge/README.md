@@ -30,15 +30,27 @@ Save the complete `reference` from each result. It works wherever a CLI or MCP t
 
 Read [revision and verification semantics](references/schema-and-separation.md) before relying on a historical check. The [assumption checklist](references/assumption-checklist.md) shows how to supply a sequence, limit and domain for one-way implications.
 
-### Claude Code Plugin + Optional MCP Server
+### Optional project installation
+
+From the ARIS checkout, choose the host with `--platform claude` or `--platform codex`.
+The default 59-skill inventory and the core profile stay unchanged.
+Use `--with-knowledge` to add just the three existing plugin workflows alongside the selected ARIS skills.
 
 ```bash
-claude --plugin-dir ./plugins/aris-knowledge
-claude mcp add math-rag -s user -- python3 "$HOME/aris_repo/mcp-servers/math-rag/server.py"
+bash tools/install_aris.sh "project path" --platform codex --groups theory --with-knowledge
+bash tools/install_aris.sh "project path" --platform codex --reconcile --without-knowledge
 ```
 
-### Strict Architectural Boundary
+```powershell
+.\tools\install_aris.ps1 "project path" -Platform claude -Groups theory -WithKnowledge
+.\tools\install_aris.ps1 "project path" -Platform claude -Reconcile -WithoutKnowledge
+```
 
-- **External Literature RAG** (`.aris/knowledge/math_kb.sqlite`, `store_role = "external_math_rag"`): read-only external textbooks, papers, and lecture notes. Agents never edit original statements in place.
-- **Internal Research Memory** (`memory.py`, `.aris/wiki/`): agent's own proof attempts, failures, counterexamples, and open obligations. Stored in a separate database; `KnowledgeStore` refuses to open a research-memory SQLite file.
-- **Verified Proof Status**: external RAG retrieval never certifies a proof (`proof_verdict` is always `null`).
+- Preview with `--dry-run` or `-DryRun`. A normal reconcile keeps the previous choice. `--all` and `--profile all` select mainline skills only.
+- Registration is project-local in `.mcp.json` for Claude Code and `.codex/config.toml` for Codex. Use a trusted project, restart the host and confirm any project MCP prompt. Codex configuration parsing requires Python 3.11+ or `tomli`. The server runs using the installing Python and the repository's `mcp-servers/math-rag/server.py`. Keep the checkout available.
+- A conflicting `math-rag` entry blocks installation. Removal preserves a manually changed registration, other MCP servers and `.aris/knowledge/math_kb.sqlite`. A full uninstall also removes the managed integration.
+- The standalone Claude plugin remains available via `claude --plugin-dir ./plugins/aris-knowledge`. Choose one workflow installation method per project.
+
+### Storage boundaries
+
+See the [project storage map](references/schema-and-separation.md) for the external database, research run ledger, Wiki and JSONL route views. Source verification never grants proof approval.

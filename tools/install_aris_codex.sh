@@ -27,6 +27,8 @@
 #   --groups A,B           install only these skill groups (see --list-groups)
 #   --skills X,Y           additionally install these skills (clears declined mark)
 #   --exclude X,Y          never install these skills (recorded as declined)
+#   --with-knowledge       add aris-knowledge skills and project math-rag MCP
+#   --without-knowledge    remove the optional integration, keep the database
 #   --all                  install every upstream skill (legacy default)
 #   --add-new              reconcile: accept all upstream skills not yet installed
 #   --skip-new             reconcile: skip new upstream skills without prompting
@@ -69,6 +71,8 @@ BASE_PACKAGE="skills-codex"
 PROJECT_PATH=""
 ARIS_REPO_OVERRIDE=""
 ACTION="auto"
+KNOWLEDGE_MODE=auto
+KNOWLEDGE_STAMP=off
 DRY_RUN=false
 QUIET=false
 NO_DOC=false
@@ -85,7 +89,7 @@ SELECT_ALL=false
 NEW_POLICY=""        # "" (prompt) | add | skip
 LIST_GROUPS=false
 
-usage() { sed -n '2,49p' "$0" | sed 's/^# \?//'; }
+usage() { sed -n '2,51p' "$0" | sed 's/^# \?//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -94,6 +98,10 @@ while [[ $# -gt 0 ]]; do
         --aris-repo) ARIS_REPO_OVERRIDE="${2:?--aris-repo requires path}"; shift 2 ;;
         --with-claude-review-overlay) WITH_CLAUDE_OVERLAY=true; shift ;;
         --with-gemini-review-overlay) WITH_GEMINI_OVERLAY=true; shift ;;
+        --with-knowledge|--without-knowledge)
+            if [[ "$KNOWLEDGE_MODE" != auto ]]; then echo "Choose one knowledge option" >&2; exit 2; fi
+            if [[ "$1" == --with-knowledge ]]; then KNOWLEDGE_MODE=on; else KNOWLEDGE_MODE=off; fi
+            shift ;;
         --dry-run) DRY_RUN=true; shift ;;
         --quiet) QUIET=true; shift ;;
         --no-doc) NO_DOC=true; shift ;;
@@ -767,6 +775,7 @@ write_manifest_tmp() {
         printf "generated\t%s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
         printf "packages\t%s\n" "$(selected_packages | paste -sd, -)"
         if [[ -n "${LEAF_SHA256:-}" ]]; then printf 'leaf_sha256\t%s\n' "$LEAF_SHA256"; fi
+        if [[ "$KNOWLEDGE_STAMP" != off ]]; then printf 'knowledge_mcp\t%s\n' "$KNOWLEDGE_STAMP"; fi
         printf "kind\tname\tsource_rel\ttarget_rel\tmode\n"
         awk -F'|' '$1=="REUSE"||$1=="ADOPT"||$1=="CREATE"||$1=="UPDATE_TARGET"{print}' "$plan" \
         | while IFS='|' read -r _ kind name source_rel _extra; do
@@ -980,6 +989,10 @@ PYEOF
     log "  ✓ removed AGENTS.md managed block"
 }
 
+knowledge_config() {
+    python3 -B "$ARIS_REPO/tools/install_knowledge.py" "$PROJECT_PATH" codex "$@"
+}
+
 do_uninstall() {
     [[ -f "$MANIFEST_PATH" ]] || die "no manifest at $MANIFEST_PATH; nothing to uninstall"
     local manifest_data
@@ -993,6 +1006,10 @@ do_uninstall() {
     done < "$manifest_data"
     if ! $DRY_RUN; then
         prompt "Proceed?" || { log "aborted"; exit 0; }
+    fi
+    if [[ -f "$MANIFEST_PATH" ]] && grep -q '^knowledge_mcp[[:space:]]' "$MANIFEST_PATH"; then
+        log "  - project math-rag MCP"
+        if ! $DRY_RUN; then knowledge_config off --apply off; fi
     fi
     local kind name source_rel target_rel mode target_path expected_target current_target
     local recorded_repo_root
@@ -1063,6 +1080,18 @@ DECLINED_CANDIDATES="$(mktemp -t aris-codex-declined.XXXX)"
 build_selection "$UPSTREAM_FILE" "$DECLINED_CANDIDATES" "$SELECTED_FILE"
 SELECTED_UPSTREAM="$(mktemp -t aris-codex-upstream-sel.XXXX)"
 filter_upstream_by_selection "$UPSTREAM_FILE" "$SELECTED_FILE" "$SELECTED_UPSTREAM"
+# Optional plugin entries use the existing link planner, never the core catalog.
+if [[ "$KNOWLEDGE_MODE" == on ]] || { [[ -f "$MANIFEST_PATH" ]] && grep -q '^knowledge_mcp[[:space:]]' "$MANIFEST_PATH"; }; then
+    [[ "$KNOWLEDGE_MODE" != auto ]] || KNOWLEDGE_MODE=on
+    knowledge_plan="$(knowledge_config "$KNOWLEDGE_MODE")"
+    read -r KNOWLEDGE_STAMP knowledge_names <<< "$knowledge_plan"
+    log "  aris-knowledge + project math-rag MCP: $KNOWLEDGE_MODE"
+    for name in $knowledge_names; do
+        printf 'knowledge|%s|plugins/aris-knowledge/skills/%s\n' "$name" "$name" >> "$SELECTED_UPSTREAM"
+    done
+else
+    KNOWLEDGE_MODE=auto
+fi
 N_SELECTED=$(grep -c '^skill|' "$SELECTED_UPSTREAM" || true)
 N_UPSTREAM=$(grep -c '^skill|' "$UPSTREAM_FILE" || true)
 log ""
@@ -1100,6 +1129,7 @@ apply_plan "$PLAN_FILE"
 LEAF_SHA256=""
 sync_leaf "$SELECTED_UPSTREAM"
 write_manifest_tmp "$PLAN_FILE" "$MANIFEST_TMP"
+if [[ "$KNOWLEDGE_MODE" != auto ]]; then knowledge_config "$KNOWLEDGE_MODE" --apply "$KNOWLEDGE_STAMP"; fi
 commit_manifest "$MANIFEST_TMP"
 
 # #366: persist declined skills + global repo pointer (best-effort, after

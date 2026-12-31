@@ -20,6 +20,8 @@
 #   --groups A,B           install only these skill groups (see --list-groups)
 #   --skills X,Y           additionally install these skills (clears declined mark)
 #   --exclude X,Y          never install these skills (recorded as declined)
+#   --with-knowledge       add aris-knowledge skills and project math-rag MCP
+#   --without-knowledge    remove the optional integration, keep the database
 #   --all                  install every upstream skill (legacy default)
 #   --add-new              reconcile: accept all upstream skills not yet installed
 #   --skip-new             reconcile: skip new upstream skills without prompting
@@ -107,6 +109,8 @@ EXCLUDE_TOP_NAMES=("skills-codex" "skills-codex.bak")  # not skills, not symlink
 PROJECT_PATH=""
 ARIS_REPO_OVERRIDE=""
 ACTION="auto"        # auto | reconcile | uninstall
+KNOWLEDGE_MODE=auto
+KNOWLEDGE_STAMP=off
 DRY_RUN=false
 QUIET=false
 NO_DOC=false
@@ -124,7 +128,7 @@ SELECT_ALL=false
 NEW_POLICY=""        # "" (prompt) | add | skip
 LIST_GROUPS=false
 
-usage() { sed -n '2,69p' "$0" | sed 's/^# \?//'; }
+usage() { sed -n '2,71p' "$0" | sed 's/^# \?//'; }
 
 FORWARDED_ARGS=()
 PLATFORM_OVERRIDE=""
@@ -168,6 +172,10 @@ while [[ $# -gt 0 ]]; do
         --reconcile)         FORWARDED_ARGS+=("$1"); ACTION="reconcile"; shift ;;
         --uninstall)         FORWARDED_ARGS+=("$1"); ACTION="uninstall"; shift ;;
         --aris-repo)         FORWARDED_ARGS+=("$1" "${2:?--aris-repo requires path}"); ARIS_REPO_OVERRIDE="$2"; shift 2 ;;
+        --with-knowledge|--without-knowledge)
+            if [[ "$KNOWLEDGE_MODE" != auto ]]; then echo "Choose one knowledge option" >&2; exit 2; fi
+            if [[ "$1" == --with-knowledge ]]; then KNOWLEDGE_MODE=on; else KNOWLEDGE_MODE=off; fi
+            FORWARDED_ARGS+=("$1"); shift ;;
         --dry-run)           FORWARDED_ARGS+=("$1"); DRY_RUN=true; shift ;;
         --quiet)             FORWARDED_ARGS+=("$1"); QUIET=true; shift ;;
         --no-doc)            FORWARDED_ARGS+=("$1"); NO_DOC=true; shift ;;
@@ -932,6 +940,7 @@ compute_plan() {
         [[ -z "$name" ]] && continue
         target_path="$PROJECT_SKILLS_DIR/$name"
         expected_target="$SKILLS_DIR_ABS/$name"
+        if [[ "$kind" == knowledge ]]; then expected_target="$ARIS_REPO/plugins/aris-knowledge/skills/$name"; fi
         # A verified legacy `.claude/skills/aris -> <repo>/skills` link occupies
         # the future flat target for a genuine skill named `aris`. Model that
         # one approved migration path as absent; migrate_legacy revalidates and
@@ -1018,11 +1027,14 @@ write_manifest_tmp() {
         printf "repo_root\t%s\n" "$ARIS_REPO"
         printf "project_root\t%s\n" "$PROJECT_PATH"
         printf "generated\t%s\n" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        if [[ "$KNOWLEDGE_STAMP" != off ]]; then printf 'knowledge_mcp\t%s\n' "$KNOWLEDGE_STAMP"; fi
         printf "kind\tname\tsource_rel\ttarget_rel\tmode\n"
         # New manifest = REUSE + ADOPT + CREATE + UPDATE_TARGET (i.e., everything that will exist as a managed symlink after apply)
         awk -F'|' '$1=="REUSE"||$1=="ADOPT"||$1=="CREATE"||$1=="UPDATE_TARGET"{print $0}' "$plan" \
         | while IFS='|' read -r action kind name _; do
-            printf "%s\t%s\tskills/%s\t%s/%s\tsymlink\n" "$kind" "$name" "$name" "$SKILLS_REL" "$name"
+            source_rel="skills/$name"
+            if [[ "$kind" == knowledge ]]; then source_rel="plugins/aris-knowledge/skills/$name"; fi
+            printf "%s\t%s\t%s\t%s/%s\tsymlink\n" "$kind" "$name" "$source_rel" "$SKILLS_REL" "$name"
         done
     } > "$out"
 }
@@ -1041,6 +1053,7 @@ apply_plan() {
         [[ -z "$name" ]] && continue
         target_path="$PROJECT_SKILLS_DIR/$name"
         expected_target="$SKILLS_DIR_ABS/$name"
+        if [[ "$kind" == knowledge ]]; then expected_target="$ARIS_REPO/plugins/aris-knowledge/skills/$name"; fi
         case "$action" in
             REUSE|ADOPT)
                 : # nothing to do; manifest will record it
@@ -1572,6 +1585,10 @@ PYEOF
 }
 
 # ─── Uninstall ────────────────────────────────────────────────────────────────
+knowledge_config() {
+    python3 -B "$ARIS_REPO/tools/install_knowledge.py" "$PROJECT_PATH" claude "$@"
+}
+
 do_uninstall() {
     local has_skill_manifest=false
     [[ -f "$MANIFEST_PATH" ]] && has_skill_manifest=true
@@ -1599,6 +1616,10 @@ do_uninstall() {
     $LEAF_AGENT_MANIFEST_OWNED && log "  - aris-fanout-leaf (agent)"
     if ! $DRY_RUN && ! $QUIET; then
         prompt "Proceed?" || { log "aborted"; exit 0; }
+    fi
+    if [[ -f "$MANIFEST_PATH" ]] && grep -q '^knowledge_mcp[[:space:]]' "$MANIFEST_PATH"; then
+        log "  - project math-rag MCP"
+        if ! $DRY_RUN; then knowledge_config off --apply off; fi
     fi
     while IFS=$'\t' read -r kind name src target mode; do
         [[ -z "$name" ]] && continue
@@ -1639,7 +1660,7 @@ log "  Action:     $ACTION$($DRY_RUN && echo ' (dry-run)')"
 log ""
 
 check_no_symlinked_parents
-acquire_lock
+if ! $DRY_RUN; then acquire_lock; fi
 
 if [[ "$ACTION" == "uninstall" ]]; then
     do_uninstall
@@ -1681,6 +1702,18 @@ DECLINED_CANDIDATES="$(mktemp -t aris-declined.XXXX)"
 build_selection "$UPSTREAM_FILE" "$DECLINED_CANDIDATES" "$SELECTED_FILE"
 SELECTED_UPSTREAM="$(mktemp -t aris-upstream-sel.XXXX)"
 filter_upstream_by_selection "$UPSTREAM_FILE" "$SELECTED_FILE" "$SELECTED_UPSTREAM"
+# Optional plugin entries use the existing link planner, never the core catalog.
+if [[ "$KNOWLEDGE_MODE" == on ]] || { [[ -f "$MANIFEST_PATH" ]] && grep -q '^knowledge_mcp[[:space:]]' "$MANIFEST_PATH"; }; then
+    [[ "$KNOWLEDGE_MODE" != auto ]] || KNOWLEDGE_MODE=on
+    knowledge_plan="$(knowledge_config "$KNOWLEDGE_MODE")"
+    read -r KNOWLEDGE_STAMP knowledge_names <<< "$knowledge_plan"
+    log "  aris-knowledge + project math-rag MCP: $KNOWLEDGE_MODE"
+    for name in $knowledge_names; do
+        printf 'knowledge|%s\n' "$name" >> "$SELECTED_UPSTREAM"
+    done
+else
+    KNOWLEDGE_MODE=auto
+fi
 N_SELECTED=$(grep -c '^skill|' "$SELECTED_UPSTREAM" || true)
 N_UPSTREAM=$(grep -c '^skill|' "$UPSTREAM_FILE" || true)
 log ""
@@ -1755,6 +1788,7 @@ log ""
 log "Applying:"
 prepare_leaf_agent
 apply_plan "$PLAN_FILE" "$MANIFEST_TMP"
+if [[ "$KNOWLEDGE_MODE" != auto ]]; then knowledge_config "$KNOWLEDGE_MODE" --apply "$KNOWLEDGE_STAMP"; fi
 commit_manifest "$MANIFEST_TMP"
 SKILL_MANIFEST_COMMITTED=true
 finalize_leaf_agent

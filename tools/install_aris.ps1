@@ -46,6 +46,12 @@
     Install every upstream skill. Cannot be combined with -Groups/-Skills
     (only with -Exclude).
 
+.PARAMETER WithKnowledge
+    Add the aris-knowledge workflows and project-scoped math-rag MCP.
+
+.PARAMETER WithoutKnowledge
+    Remove the managed knowledge integration while preserving the database.
+
 .PARAMETER AddNew
     On reconcile, silently accept every new upstream skill not yet installed
     or declined.
@@ -90,6 +96,8 @@ param(
     [string]$Profile = '',
     [switch]$PruneToProfile,
     [switch]$All,
+    [Alias('with-knowledge')][switch]$WithKnowledge,
+    [Alias('without-knowledge')][switch]$WithoutKnowledge,
     [switch]$AddNew,
     [switch]$SkipNew,
     [switch]$ListGroups,
@@ -624,7 +632,7 @@ function Read-InteractiveSelection {
 
 # Build the selected-skill set for this run.
 function Build-Selection {
-    param($Catalog, $Manifest, [System.Collections.Generic.HashSet[string]]$UpstreamSkillNames, [string]$DeclinedPath, [bool]$IsFresh)
+    param($Catalog, $Manifest, [System.Collections.Generic.HashSet[string]]$UpstreamSkillNames, [string]$DeclinedPath, [bool]$IsFresh, [string]$RepoRoot)
 
     $declinedCandidates = Read-DeclinedSet $DeclinedPath
     $excludeList = Get-CommaList $Exclude
@@ -641,7 +649,7 @@ function Build-Selection {
     $selected = New-Object System.Collections.Generic.HashSet[string]
     $hasSelectionFlags = ($groupsList.Count -gt 0 -or $skillsList.Count -gt 0 -or $Profile -ne '')
 
-    $profilesPath = Join-Path $ArisRepo 'tools/skill-profiles.tsv'
+    $profilesPath = Join-Path $RepoRoot 'tools/skill-profiles.tsv'
     $readProfileSkills = {
         param([string]$WantedProfile)
         if (-not (Test-Path -LiteralPath $profilesPath -PathType Leaf)) {
@@ -1489,13 +1497,25 @@ function Apply-Plan {
     }
 }
 
+function Invoke-KnowledgeConfig {
+    param($Config, [string]$ProjectRoot, [string]$Mode, [string]$ApplyStamp)
+    $helper = Join-Path $Config.RepoRoot 'tools/install_knowledge.py'
+    $params = @('-B', $helper, $ProjectRoot, $Config.Platform, $Mode)
+    if ($ApplyStamp) { $params += @('--apply', $ApplyStamp) }
+    $python = Get-Command -CommandType Application -Name python,python3 -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $python) { Die 'Python is required for the optional knowledge integration' }
+    & $python.Source @params
+    if ($LASTEXITCODE -ne 0) { Die 'Cannot configure project math-rag MCP' }
+}
+
 function New-ManifestContent {
-    param($Plan, [string]$RepoRoot, [string]$ProjectRoot, [string]$PlatformName)
+    param($Plan, [string]$RepoRoot, [string]$ProjectRoot, [string]$PlatformName, [string]$KnowledgeStamp)
     $lines = New-Object System.Collections.Generic.List[string]
     $lines.Add("version`t$ManifestVersion")
     $lines.Add("repo_root`t$RepoRoot")
     $lines.Add("project_root`t$ProjectRoot")
     $lines.Add("platform`t$PlatformName")
+    if ($KnowledgeStamp -and $KnowledgeStamp -ne 'off') { $lines.Add("knowledge_mcp`t$KnowledgeStamp") }
     $lines.Add("generated`t$((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))")
     $lines.Add("kind`tname`tsource_rel`ttarget_rel`tmode")
     foreach ($entry in $Plan | Where-Object { $_.Action -in @('REUSE', 'ADOPT', 'CREATE', 'UPDATE_TARGET') } | Sort-Object Name) {
@@ -1604,6 +1624,10 @@ function Do-Uninstall {
 
     Write-Host ''
     Write-Host 'Uninstall plan:'
+    if ($manifest.Headers.ContainsKey('knowledge_mcp')) {
+        Write-Host '  - project math-rag MCP'
+        if (-not $DryRun) { Invoke-KnowledgeConfig $Config $ProjectRoot 'off' 'off' }
+    }
     foreach ($entry in $manifest.Entries) {
         Write-Host "  - $($entry.Name) ($($entry.Kind))"
     }
@@ -1648,6 +1672,7 @@ function Invoke-Main {
     if ($Force) {
         Die '-Force is no longer supported. Use -ReplaceLink NAME for a specific existing junction/symlink; real files are never overwritten.'
     }
+    if ($WithKnowledge -and $WithoutKnowledge) { Die 'Choose one knowledge option' }
     if ($Reconcile -and $Uninstall) {
         Die '-Reconcile and -Uninstall are mutually exclusive'
     }
@@ -1712,11 +1737,27 @@ function Invoke-Main {
     }
     $isFresh = -not (Test-Path -LiteralPath $manifestPath -PathType Leaf)
     $declinedPath = Join-Path $arisDir $config.DeclinedName
-    $selection = Build-Selection $catalog $manifest $upstreamSkillNames $declinedPath $isFresh
+    $selection = Build-Selection $catalog $manifest $upstreamSkillNames $declinedPath $isFresh $repoRoot
     $selectedInventory = @($inventory | Where-Object { $_.Kind -eq 'support' -or $selection.Selected.Contains($_.Name) })
     Write-Host ''
     Write-Host "Selection: $($selection.Selected.Count) of $($upstreamSkillNames.Count) upstream skills"
 
+    $knowledgeStamp = ''
+    if ($WithKnowledge -or $manifest.Headers.ContainsKey('knowledge_mcp')) {
+        $knowledgeMode = $(if ($WithoutKnowledge) { 'off' } else { 'on' })
+        $knowledgeStamp, $names = (Invoke-KnowledgeConfig $config $projectRoot $knowledgeMode) -split ' '
+        Write-Host "  aris-knowledge + project math-rag MCP: $knowledgeMode"
+        foreach ($name in $names) {
+            $rel = "plugins/aris-knowledge/skills/$name"
+            $selectedInventory += [pscustomobject]@{
+                Kind = 'knowledge'
+                Name = $name
+                SourceRel = $rel
+                TargetRel = "$($config.TargetRelDisplay)/$name"
+                ExpectedTarget = Join-RelativePath $repoRoot $rel
+            }
+        }
+    }
     $plan = Compute-Plan $selectedInventory $manifest $config $projectRoot $manifestPath $legacy
     Print-Plan $plan $mode
 
@@ -1762,7 +1803,8 @@ function Invoke-Main {
     Write-Host ''
     Write-Host 'Applying:'
     Apply-Plan $plan $repoRoot
-    $manifestContent = New-ManifestContent $plan $repoRoot $projectRoot $selectedPlatform
+    if ($knowledgeStamp) { Invoke-KnowledgeConfig $config $projectRoot $knowledgeMode $knowledgeStamp }
+    $manifestContent = New-ManifestContent $plan $repoRoot $projectRoot $selectedPlatform $knowledgeStamp
     Commit-Manifest $manifestPath $manifestPrevPath $manifestContent
     $script:SkillManifestCommitted = $true
     if ($null -ne $leafState) {

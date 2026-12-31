@@ -1,16 +1,51 @@
-# Schema and Three-Store Separation
+# Mathematical research storage and references
 
-## 1. Three Strictly Separated Stores
+## 1. Project storage map
 
-Never merge external mathematical literature with the agent's own research attempts or verified theorems:
+| Authoritative record | Data | How to use it |
+|---|---|---|
+| `.aris/knowledge/math_kb.sqlite` | External sources, parsed pages, theorem snapshots and literature edges | Save the complete `reference` in the goal or context's `references`. `KnowledgeStore` checks the external store role. Retrieval keeps `proof_verdict=null`. |
+| `.aris/runs/math-loop.sqlite3` | Frozen problems, actions, counterexamples, revisions, attempts and budgets | Read with `status`, `event` and `resume`. `export` materializes a review handoff. Each run keeps its own context. |
+| `research-wiki/graph/claims.jsonl` and `research-wiki/claims/` | Versioned claim records, human-readable pages and links to immutable audit files | Only `proof-checker` registers an audit decision. Use `check_claim` or a version-pinned `wiki_goal` to revalidate the actual receipts and premises. |
 
-| Store | Typical Path | Role | Agent Mutation Policy |
-|-------|-------------|------|-----------------------|
-| **External Literature RAG** (`aris-knowledge`) | `.aris/knowledge/math_kb.sqlite` (`kb_meta.store_role = "external_math_rag"`) | Textbooks, published papers, arXiv LaTeX, lecture notes | Append/re-ingest new source revisions only; **never edit original wording** |
-| **Internal Research Memory** | `demo.sqlite` (`memory.py`), `.aris/wiki/` | Agent's proof attempts, failures, counterexamples, retry conditions | Append-only versioned events & conditional evidence |
-| **Verified Math Knowledge** | Audited theorems with cross-family review and/or Lean kernel verification | Reusable approved conclusions | Promoted only through independent audit / Lean kernel / human sign-off |
+The ARIS-Math JSONL format describes `context`, `goal`, `route`, `evidence` and `memory` records.
+`routes.py` reads that format. A snapshot is a view of a run or the Wiki, with no additional database.
+`derived_from` records lineage. Each route needs all its premises. An independent route can survive a retraction.
+Never use an offline route inspection as a live approval. Keep original literature, proof inputs and review traces.
 
-`tools/math_rag/store.py` enforces this boundary in code: opening a SQLite database that lacks `kb_meta.store_role == "external_math_rag"` raises `StoreSeparationError`.
+From the ARIS checkout, inspect a run using its actual context and versioned goal.
+For the Wiki use its `WIKI@1` context and its own versioned claim IDs.
+
+```bash
+python tools/aris_math.py --root project --run study snapshot --jsonl | python skills/aris-analysis/scripts/routes.py - Analysis@1 Bound@1
+python skills/aris-analysis/scripts/routes.py project/research-wiki/graph/claims.jsonl WIKI@1 bound@1
+python tools/research_wiki.py check_claim project/research-wiki bound@1
+```
+
+See [loop operations](../../../docs/MATH_LOOP.md) and [review receipts and migration](../../../docs/MATH_REUSE.md).
+The run ledger and Wiki hold private research. Keep them out of the external index.
+
+### CLI fallback
+
+From the project root, prefer the project helper or a local checkout. For a flat Codex install,
+use the recorded checkout. Standalone plugin users can set `ARIS_REPO` directly.
+
+```bash
+RAG_CLI=".aris/tools/math_rag/cli.py"
+[ -f "$RAG_CLI" ] || RAG_CLI="tools/math_rag/cli.py"
+if [ ! -f "$RAG_CLI" ]; then
+    if [ -z "${ARIS_REPO:-}" ] && [ -f .aris/installed-skills-codex.txt ]; then
+        ARIS_REPO=$(awk -F '\t' '$1=="repo_root"{print $2; exit}' .aris/installed-skills-codex.txt)
+    fi
+    if [ -z "${ARIS_REPO:-}" ] && [ -f "$HOME/.aris/repo" ]; then
+        ARIS_REPO=$(cat "$HOME/.aris/repo")
+    fi
+    RAG_CLI="${ARIS_REPO:?Set ARIS_REPO to the ARIS checkout}/tools/math_rag/cli.py"
+fi
+```
+
+Use `--db .aris/knowledge/math_kb.sqlite` with the CLI. The project MCP registration
+sets `MATH_RAG_DB` to the absolute path of the same file.
 
 ## 2. Canonical Math Object Structure
 

@@ -1,6 +1,6 @@
 ---
 name: proof-writer
-description: Writes rigorous mathematical proofs for ML/AI theory. Use when asked to prove a theorem, lemma, proposition, or corollary, fill in missing proof steps, formalize a proof sketch, 补全证明, 写证明, 证明某个命题, or determine whether a claimed proof can actually be completed under the stated assumptions.
+description: "Write a complete theorem, lemma, proposition or corollary proof for a manuscript, or fill in a proof sketch. 用于撰写和补全正式证明。分析学单题探索走 aris-analysis，投稿验收走 proof-checker。"
 argument-hint: "[theorem-statement-and-assumptions]"
 allowed-tools: Read, Write, Edit, Grep, Glob, Skill(lean-formalize)
 ---

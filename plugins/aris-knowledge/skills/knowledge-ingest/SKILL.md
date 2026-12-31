@@ -17,7 +17,7 @@ Invoke `/knowledge-ingest` when adding, updating, or auditing **external** mathe
 - Pre-parsed formula-preserving exports: MinerU `*_content_list.json` / Markdown, Docling JSON / Markdown.
 - Markdown lecture notes / Obsidian notes (`.md`).
 
-**Do NOT use** this skill to store the agent's own unverified guesses, proof attempts, or session failure logs — those belong in internal research memory (`memory.py` / `.aris/wiki/`), never in the external literature RAG store.
+**Do NOT use** this skill to store the agent's own unverified guesses, proof attempts, or session failure logs — those belong in internal research memory (`.aris/runs/math-loop.sqlite3` and `research-wiki/`), never in the external literature RAG store.
 
 ## Progressive Disclosure References
 
@@ -28,18 +28,14 @@ Load only what is needed for the current task:
 ## Backend Resolution (MCP-first, CLI fallback)
 
 1. If `mcp__math-rag__*` tools are available, call `kb_ingest`, `kb_stats`, and `kb_audit`.
-2. Otherwise resolve `$RAG_CLI` cleanly:
-   ```bash
-   RAG_CLI="tools/math_rag/cli.py"
-   [ -f "$RAG_CLI" ] || { [ -f "$HOME/.aris/repo" ] && RAG_CLI="$(cat "$HOME/.aris/repo")/tools/math_rag/cli.py"; }
-   ```
-   Default external KB path: `.aris/knowledge/math_kb.sqlite` (override via `— db: <path>` or `MATH_RAG_DB`).
+2. Without MCP, [resolve `$RAG_CLI` from the installed checkout](../../references/schema-and-separation.md#cli-fallback).
+   Resolve relative references from the physical skill directory after following its symlink or junction.
 
 ## Workflow
 
 ### Step 1: Verify Store Separation & Source Priority
 
-1. Confirm target `--db` points to an **external RAG database** (`.aris/knowledge/...`), NEVER to `demo.sqlite` or an internal research memory DB. (`KnowledgeStore` enforces `kb_meta.store_role == "external_math_rag"` and fails closed on mismatch.)
+1. Confirm target `--db` points to an **external RAG database** (`.aris/knowledge/...`), NEVER to `.aris/runs/math-loop.sqlite3` or the Wiki. (`KnowledgeStore` enforces `kb_meta.store_role == "external_math_rag"` and fails closed on mismatch.)
 2. If both `.tex` source and `.pdf` exist for the same paper/book, ingest the `.tex` source first (and record the PDF citation/edition metadata) so formulas and `\ref` edges are exact.
 3. For formula-heavy scanned PDFs, prefer `--parser mineru` / `--parser docling` or ingest pre-exported MinerU/Docling JSON if available; otherwise use `--parser auto` (full-page PyMuPDF/pypdf/pdfplumber).
 
@@ -71,5 +67,5 @@ Report concisely:
 ## Completion Criteria & Guardrails
 
 - All requested files ingested with `truncated: false` (or explicit warning if a parser or user cap truncated pages).
-- Zero writes to internal research memory (`memory.py` / `.aris/wiki/`).
+- Zero writes to internal research memory (`.aris/runs/math-loop.sqlite3` and `research-wiki/`).
 - Every newly ingested object starts with `verification.source_checked = false`, `applicability_checked = false`, `lean_verified = false`, and `proof_verdict = null`.
