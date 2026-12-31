@@ -75,3 +75,18 @@ cat ~/.aris/repo
   `gpt-6-astra` at `xhigh`); nothing here changes it.
 - Updates: `claude plugin update aris@aris`. Setup does not need re-running
   after an update.
+
+## 5. Optional: Lean 4 LSP MCP (`lean-lsp-mcp`) for `/aris:lean4` and `/aris:lean-formalize`
+
+If you use ARIS for Lean 4 theorem proving (bundled `/aris:lean4`, 4 proof
+subagents under `agents/`, and helper wrappers under `tools/lean4/bin/`), you
+can optionally register the Lean LSP MCP server (requires `uvx` and a local
+Lean/Lake toolchain):
+
+```bash
+claude mcp add lean4_lsp -s user -- uvx lean-lsp-mcp
+bash "${CLAUDE_PLUGIN_ROOT}/tools/lean4/bin/lean4-skills-preflight" --aris
+```
+
+If `lean-lsp-mcp` is not configured, `/aris:lean4` degrades gracefully to
+`scripts_only` mode using `tools/lean4/bin/lean4-skills-*` and `lake env lean`.

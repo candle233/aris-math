@@ -33,6 +33,18 @@ Ordinary derivations and short proofs can stay in `formula-derivation` or
 `proof-writer`; do not make Lean a prerequisite for every mathematical result.
 Respect the user's chosen proof method and the scale of the requested work.
 
+### Synergy with bundled `/lean4`
+
+ARIS bundles [`/lean4`](../lean4/SKILL.md) (with 12 command workflows such as
+`draft`, `prove`, `autoprove`, `disprove`, `review`, `refactor`, `golf`, four
+specialized subagents `sorry-filler-deep`, `proof-repair`, `proof-golfer`,
+`axiom-eliminator` under `agents/`, and 21 helper wrappers under
+`$ARIS_REPO/tools/lean4/bin/`). Use `/lean4` for tactical LSP-first proving,
+sorry filling, counterexample search, and proof golfing; use `/lean-formalize`
+as the research-level outer wrapper governing A/B/C cross-family statement
+alignment, obligation ledgers, transitive-axiom audits, and reproducible
+research-state handoffs.
+
 ## Core workflow
 
 ```text

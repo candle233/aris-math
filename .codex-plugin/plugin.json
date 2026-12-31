@@ -8,7 +8,7 @@
   "homepage": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
   "repository": "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep",
   "license": "MIT",
-  "keywords": ["research", "paper", "literature-review", "skills", "workflow", "codex"],
+  "keywords": ["research", "paper", "literature-review", "skills", "workflow", "codex", "lean4"],
   "skills": "./skills/skills-codex/",
   "interface": {
     "displayName": "ARIS",

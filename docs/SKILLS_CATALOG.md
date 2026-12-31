@@ -1,6 +1,6 @@
 # ARIS Skills Catalog
 
-Every skill that ships with ARIS, grouped by role. **57 skills** as of the
+Every skill that ships with ARIS, grouped by role. **58 skills** as of the
 latest update; new skills land via PR and get added to the table below.
 
 - Each `Skill` link goes to the canonical `SKILL.md` (the LLM-readable spec).
@@ -77,6 +77,7 @@ Orchestrating and independently auditing mathematical proofs.
 |---|---|---|
 | [`/proof-orchestrator`](../skills/proof-orchestrator/SKILL.md) | Stateful proof-run orchestration: run directories, cross-run continuation, manual GPT Pro handoff packages, optional DeepSeek second opinion (additional evidence only — `/proof-writer` drafts proofs, `/proof-checker` owns verification and submission acceptance) | None by default; llm-chat MCP only for optional DeepSeek review |
 | [`/lean-formalize`](../skills/lean-formalize/SKILL.md) | Formalize, continue, or audit a Lean proof when requested or useful for a substantial mathematical obligation; preserve the original statement, connect actual inputs, and verify the final declaration and its axioms | Lean project/toolchain; authorized cross-family reviewer for substantial proof checkpoints |
+| [`/lean4`](../skills/lean4/SKILL.md) | Unified Lean 4 tactical proving engine (`draft`, `formalize`, `autoformalize`, `prove`, `autoprove`, `disprove`, `review`, `refactor`, `golf`, `checkpoint`, `learn`, `diagnose`) with 4 bundled proof subagents (`agents/`) and 21 helper wrappers (`tools/lean4/bin/`) | Lean 4 / Lake; optional `lean-lsp-mcp` (`uvx lean-lsp-mcp`) |
 
 ## 🧪 Experiments & Infrastructure
 
