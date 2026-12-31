@@ -11,8 +11,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = ROOT / "tools" / "firecrawl_search.py"
 SKILLS = (
-    ROOT / "skills" / "firecrawl-search" / "SKILL.md",
-    ROOT / "skills" / "skills-codex" / "firecrawl-search" / "SKILL.md",
+    ROOT / "skills" / "research-lit" / "references" / "sources-firecrawl.md",
+    ROOT / "skills" / "skills-codex" / "research-lit" / "references" / "sources-firecrawl.md",
 )
 
 
@@ -596,7 +596,7 @@ def test_step4_ends_with_evidence_boundary_footer_linked_to_citation_discipline(
         text = path.read_text(encoding="utf-8")
         step4 = text[text.index("### Step 4: Present Results"):text.index("### Step 5")]
         assert EVIDENCE_FOOTER in step4
-        link = "../shared-references/citation-discipline.md"
+        link = "../../shared-references/citation-discipline.md"
         assert f"]({link})" in step4
         assert (path.parent / link).resolve().is_file()
 

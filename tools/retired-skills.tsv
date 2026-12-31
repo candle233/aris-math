@@ -4,3 +4,15 @@
 paper-poster	-	archive-only
 auto-review-loop-minimax	auto-review-loop-llm	merged-into-llm-minimax-compat
 gemini-search	research-lit	merged-into-sources-gemini
+arxiv	research-lit	demoted-to-research-lit-reference
+alphaxiv	research-lit	demoted-to-research-lit-reference
+deepxiv	research-lit	demoted-to-research-lit-reference
+semantic-scholar	research-lit	demoted-to-research-lit-reference
+openalex	research-lit	demoted-to-research-lit-reference
+sci-bot	research-lit	demoted-to-research-lit-reference
+agent-reach	research-lit	demoted-to-research-lit-reference
+exa-search	research-lit	demoted-to-research-lit-reference
+keenable-search	research-lit	demoted-to-research-lit-reference
+firecrawl-search	research-lit	demoted-to-research-lit-reference
+webrouter-search	research-lit	demoted-to-research-lit-reference
+web-debug-search	research-lit	demoted-to-research-lit-reference

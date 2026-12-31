@@ -153,6 +153,86 @@ def _desc_tokens(text: str) -> set[str]:
     return {t for t in toks if t not in stop}
 
 
+# Semantic capability families used when description-only Jaccard misses multi-entry fragmentation.
+CAPABILITY_FAMILIES: tuple[dict[str, Any], ...] = (
+    {
+        "family": "literature-and-web-search",
+        "anchor": "research-lit",
+        "groups": ("lit-search",),
+        "members": (
+            "research-lit", "arxiv", "alphaxiv", "deepxiv", "semantic-scholar", "openalex",
+            "sci-bot", "agent-reach", "exa-search", "webrouter-search", "keenable-search",
+            "firecrawl-search", "web-debug-search",
+        ),
+        "recommendation": "Route source-specific search skills through `research-lit` via `references/sources-*.md` and CLI/MCP tools.",
+    },
+    {
+        "family": "review-and-critique-loops",
+        "anchor": "auto-review-loop",
+        "keep_distinct": ("research-review",),
+        "groups": ("review-loop",),
+        "members": ("auto-review-loop", "auto-review-loop-llm", "research-review"),
+        "recommendation": "Fold OpenAI-compatible backend (`auto-review-loop-llm`) into `auto-review-loop --reviewer llm-chat` while keeping single-round `research-review` distinct.",
+    },
+    {
+        "family": "proof-and-derivation",
+        "anchor": "aris-analysis",
+        "keep_distinct": ("proof-writer",),
+        "groups": ("theory",),
+        "members": ("aris-analysis", "formula-derivation", "proof-writer", "proof-orchestrator", "proof-checker"),
+        "recommendation": "Clarify boundaries: keep `aris-analysis`, `proof-writer`, `proof-checker` distinct; consider demoting `formula-derivation` and `proof-orchestrator` to references/modes.",
+    },
+    {
+        "family": "paper-drafting-and-planning",
+        "anchor": "paper-writing",
+        "groups": ("paper-core",),
+        "members": ("paper-writing", "paper-write", "paper-plan"),
+        "recommendation": "Consolidate `paper-plan` and `paper-write` as `--phase plan|write` modes inside `paper-writing`.",
+    },
+    {
+        "family": "slides-and-talks",
+        "anchor": "paper-talk",
+        "groups": ("paper-visuals",),
+        "members": ("paper-talk", "paper-slides", "slides-polish"),
+        "recommendation": "Consolidate `paper-slides` and `slides-polish` as sub-modes of `paper-talk`.",
+    },
+    {
+        "family": "experiment-execution-and-analysis",
+        "anchor": "experiment-bridge",
+        "groups": ("experiments",),
+        "members": ("experiment-bridge", "run-experiment", "monitor-experiment", "analyze-results"),
+        "recommendation": "Fold `run-experiment` and `monitor-experiment` into `experiment-bridge` modes; demote thin `analyze-results` to a reference.",
+    },
+    {
+        "family": "ideation-and-refinement-wrappers",
+        "anchor": "research-refine",
+        "groups": ("ideation",),
+        "members": ("research-refine", "research-refine-pipeline", "research-wiki", "wiki-enrich"),
+        "recommendation": "Fold thin wrapper `research-refine-pipeline` into `research-refine` and `wiki-enrich` into `research-wiki`.",
+    },
+)
+
+
+def _load_skill_groups(groups_path: Path | None) -> dict[str, dict[str, Any]]:
+    """Parse tools/skill-groups.tsv if available."""
+    if groups_path is None or not groups_path.is_file():
+        return {}
+    mapping: dict[str, dict[str, Any]] = {}
+    for line in groups_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = line.split("\t")
+        if len(parts) >= 5 and parts[0] == "skill":
+            reqs = [r.strip() for r in parts[3].split(",") if r.strip() and r.strip() != "-"]
+            mapping[parts[1].strip()] = {
+                "group": parts[2].strip(),
+                "requires": reqs,
+                "short_description": parts[4].strip(),
+            }
+    return mapping
+
+
 def _parse_events(events_path: Path | None) -> tuple[int, dict[str, int]]:
     if events_path is None or not events_path.is_file():
         return 0, {}
@@ -184,11 +264,20 @@ def audit_skill_pruning(
     skills_dirs: list[Path],
     *,
     events_path: Path | None = None,
+    groups_path: Path | None = None,
     overlap_threshold: float = 0.42,
     min_sessions_for_unused: int = 5,
     protected_skills: set[str] | frozenset[str] = PROTECTED_SKILLS,
 ) -> dict[str, Any]:
-    """Scan skills and optional event log to surface self-simplification candidates (read-only)."""
+    """Scan skills, optional group catalog, and optional event log for consolidation candidates (read-only)."""
+    if groups_path is None:
+        for root in skills_dirs:
+            cand = root.resolve().parent / "tools" / "skill-groups.tsv"
+            if cand.is_file():
+                groups_path = cand
+                break
+    group_meta = _load_skill_groups(groups_path)
+
     skill_records: list[dict[str, Any]] = []
     for root in skills_dirs:
         if not root.is_dir():
@@ -283,14 +372,81 @@ def audit_skill_pruning(
                     }
                 )
 
+    # 4. Semantic capability-family fragmentation audit (works even without events.jsonl)
+    by_name = {s["name"]: s for s in skill_records}
+    family_overlap_candidates: list[dict[str, Any]] = []
+    for fam in CAPABILITY_FAMILIES:
+        present = [name for name in fam["members"] if name in by_name]
+        # Also include any additional skill assigned to the same catalog group(s)
+        if group_meta and fam["family"] == "literature-and-web-search":
+            for sname, meta in sorted(group_meta.items()):
+                if meta["group"] in fam["groups"] and sname in by_name and sname not in present:
+                    present.append(sname)
+        keep_distinct = set(fam.get("keep_distinct", ()))
+        non_protected = [name for name in present if not by_name[name]["protected"]]
+        if len(present) >= 2 and len(non_protected) >= 1:
+            anchor = fam["anchor"] if fam["anchor"] in by_name else present[0]
+            fold_targets = [
+                name for name in present
+                if name != anchor and name not in keep_distinct and not by_name[name]["protected"]
+            ]
+            if fold_targets:
+                family_overlap_candidates.append(
+                    {
+                        "family": fam["family"],
+                        "anchor": anchor,
+                        "present_skills": present,
+                        "keep_distinct": sorted(k for k in keep_distinct if k in by_name),
+                        "candidate_fold_or_demote": fold_targets,
+                        "protected_members": [name for name in present if by_name[name]["protected"]],
+                        "skill_count": len(present),
+                        "recommendation": fam["recommendation"],
+                    }
+                )
+    family_overlap_candidates.sort(key=lambda x: (-len(x["candidate_fold_or_demote"]), x["family"]))
+
+    # 5. Thin/wrapper skill audit (short skills or pure 2-skill wrappers with no scripts/refs)
+    thin_wrapper_candidates: list[dict[str, Any]] = []
+    for s in skill_records:
+        if s["protected"]:
+            continue
+        meta = group_meta.get(s["name"], {})
+        reqs = meta.get("requires", [])
+        if (s["body_lines"] <= 100 and not s["has_scripts_dir"] and not s["has_refs_dir"]) or (
+            s["name"].endswith("-pipeline") and len(reqs) == 2 and s["body_lines"] <= 220
+        ):
+            thin_wrapper_candidates.append(
+                {
+                    "skill": s["name"],
+                    "body_lines": s["body_lines"],
+                    "group": meta.get("group"),
+                    "requires": reqs,
+                    "recommendation": "Review for merging into its parent workflow or demoting to a references/*.md note.",
+                }
+            )
+
+    potential_reduction = len({
+        sname
+        for item in family_overlap_candidates
+        for sname in item["candidate_fold_or_demote"]
+    })
+
     return {
         "skills_scanned": len(skill_records),
         "protected_skills_count": sum(1 for s in skill_records if s["protected"]),
         "sessions_observed": session_count,
         "unused_check_status": unused_check_status,
+        "invocation_counts": dict(sorted(invocations.items(), key=lambda kv: (-kv[1], kv[0]))) if invocations else {},
         "merge_candidates": merge_candidates,
         "demote_to_reference_candidates": demote_candidates,
         "retire_candidates": retire_candidates,
+        "family_overlap_candidates": family_overlap_candidates,
+        "thin_wrapper_candidates": thin_wrapper_candidates,
+        "consolidation_summary": {
+            "current_skills": len(skill_records),
+            "family_consolidation_candidates": potential_reduction,
+            "projected_skills_after_family_consolidation": len(skill_records) - potential_reduction,
+        },
         "auto_apply_allowed": False,
         "note": "Read-only advisory output. Any skill merge, demotion, or retirement must pass cross-model review and human `/meta-apply`.",
     }
@@ -321,6 +477,7 @@ def main(argv: list[str] | None = None) -> int:
     p_pr = sub.add_parser("prune", help="Audit skill directories for merge, demote-to-reference, and retire candidates")
     p_pr.add_argument("--skills-dir", action="append", default=[], help="Skill directory to scan (repeatable; defaults to skills/)")
     p_pr.add_argument("--events", default=None, help="Optional path to .aris/meta/events.jsonl")
+    p_pr.add_argument("--groups", default=None, help="Optional path to tools/skill-groups.tsv")
     p_pr.add_argument("--overlap-threshold", type=float, default=0.42, help="Description Jaccard threshold (default: 0.42)")
     p_pr.add_argument("--min-sessions", type=int, default=5, help="Min sessions before flagging zero-invocation skills")
 
@@ -330,9 +487,11 @@ def main(argv: list[str] | None = None) -> int:
     else:
         dirs = [Path(d) for d in (args.skills_dir or ["skills"])]
         ev = Path(args.events) if args.events else None
+        grp = Path(args.groups) if args.groups else None
         result = audit_skill_pruning(
             dirs,
             events_path=ev,
+            groups_path=grp,
             overlap_threshold=args.overlap_threshold,
             min_sessions_for_unused=args.min_sessions,
         )

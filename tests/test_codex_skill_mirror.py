@@ -36,7 +36,7 @@ def has_send_input_block(text: str) -> bool:
 def test_codex_skill_set_matches_mainline() -> None:
     main_names = skill_names(MAIN_SKILLS)
     codex_names = skill_names(CODEX_SKILLS)
-    assert len(main_names) == 59
+    assert len(main_names) == 47
     assert main_names == codex_names
 
 
@@ -315,13 +315,8 @@ def test_codex_skill_helper_commands_use_installed_aris_repo() -> None:
     ]
     allowed_bundled_mentions: set[str] = set()
     allowed_claude_style_fallbacks = {
-        "alphaxiv",
-        "arxiv",
-        "deepxiv",
-        "exa-search",
         "research-lit",
         "research-wiki",
-        "semantic-scholar",
     }
 
     failures: list[str] = []
@@ -407,11 +402,6 @@ def test_codex_high_risk_skills_preserve_claude_semantics() -> None:
             "Semantic Scholar API search",
             "semantic_scholar_fetch.py",
         ],
-        "arxiv": [
-            "Update Research Wiki",
-            "integration-contract.md",
-            ".aris/installed-skills-codex.txt",
-        ],
         "rebuttal": [
             "Review Tracing",
             "oracle-pro",
@@ -449,10 +439,6 @@ def test_codex_medium_risk_skills_preserve_claude_semantics() -> None:
             "Optional hardening",
             "assurance-contract.md",
         ],
-        "deepxiv": [
-            "Semantic Scholar",
-            "integration-contract.md",
-        ],
         "mermaid-diagram": [
             "inspect the generated PNG",
             "each arrow has the intended source, target, and direction",
@@ -477,10 +463,6 @@ def test_codex_optional_helpers_are_guarded() -> None:
             'if [ -n "$EXA_FETCHER" ]; then',
             'echo "DeepXiv unavailable',
             'echo "Exa unavailable',
-        ],
-        "deepxiv": [
-            '[ -n "$DEEPXIV_FETCHER" ] && python3 "$DEEPXIV_FETCHER"',
-            "fall back to raw `deepxiv` commands",
         ],
     }
     for skill, needles in checks.items():

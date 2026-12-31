@@ -1,8 +1,8 @@
 # ARIS Math (`candle233/aris-math` · `math` 分支 ⚔️🌙)
 
-> 📐 **[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 数学与理论研究定制版** —— 从上游精简移除 30 项非数学/工程类技能，收敛为 **59 个技能**（`--profile core` = **36** 项核心技能），并原生集成 **[`/aris-analysis`](skills/aris-analysis/SKILL.md)**（实分析/测度论/泛函分析定理证明、反例构造与证明审计）、**[`/lean4`](skills/lean4/SKILL.md)**（12 个 Lean 4 证明工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助命令、可选 `lean-lsp-mcp`）、**[`/sci-bot`](skills/sci-bot/SKILL.md)**（学术全文语义检索与期刊 PDF 读取）以及 **[`/agent-reach`](skills/agent-reach/SKILL.md)**（多平台技术内容与研讨会只读检索）。
+> 📐 **[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 数学与理论研究定制版** —— 从上游精简非数学/工程类技能，并在 Wave 1 将 12 个细分检索技能收口至 **[`/research-lit`](skills/research-lit/SKILL.md)** 按需参考文档（含 Sci-Bot MCP 与 Agent Reach），当前收敛为 **47 个技能**（`--profile core` = **33** 项核心技能），原生集成 **[`/aris-analysis`](skills/aris-analysis/SKILL.md)**（实分析/测度论/泛函分析、`sympy`/`numeric`/`lean4` 通用计算探针与证明审计）和 **[`/lean4`](skills/lean4/SKILL.md)**（12 个 Lean 4 证明工作流、4 个证明子代理、21 个便携辅助命令与可选 `lean-lsp-mcp`）。
 
-**持续数学研究**　用 `$aris-analysis --math-loop` 显式启动。[运行指南](docs/MATH_LOOP.md) 包含本地多轮推导、宿主回填、恢复、独立复审与候选规则回放。普通调用保持原行为。
+**持续数学研究**　用 `$aris-analysis --math-loop` 显式启动，配合[通用计算探针协议](docs/MATH_PROBE_PROTOCOL.md)（`sympy` / `numeric` / `lean4`）。[运行指南](docs/MATH_LOOP.md) 包含宿主回填、探针执行、恢复、独立复审与候选规则回放。普通调用保持原行为。
 
 **接续数学研究**　用 [命题复查指南](docs/MATH_REUSE.md) 核对可复用路线和过期证据。外部定理可按[知识库版本引用](plugins/aris-knowledge/README.md)回查。[配对回放](tools/meta_opt/README.md) 分别统计误用、误放、误拦和成本。
 
@@ -105,11 +105,11 @@
 /lean4 "prove Foo.lean --commit=ask"    # draft / formalize / prove / autoprove / disprove / golf / review
 ```
 
-**📚 深度学术全文与多平台检索** —— 期刊 PDF 全文语义搜索（`/sci-bot`）与研讨会 / 代码 / 技术社区只读检索（`/agent-reach`）：
+**📚 统一学术全文与多平台检索** —— 通过 `/research-lit` 统一路由期刊 PDF 全文语义搜索（`sci-bot`）、arXiv、OpenAlex、Semantic Scholar、DeepXiv 与研讨会/代码/社区只读检索（`agent-reach`）：
 
 ```text
-/sci-bot "optimal transport stochastic control"   # 学术全文语义检索、DOI PDF 检查与引用追踪
-/agent-reach "https://github.com/org/repo"        # GitHub / 学术报告视频 / 技术社区只读读取
+/research-lit "optimal transport stochastic control" — sources: sci-bot   # 学术全文语义检索、DOI PDF 检查与引用追踪
+/research-lit "https://github.com/org/repo" — sources: agent-reach        # GitHub / 学术报告视频 / 技术社区只读读取
 ```
 
 **📝 收到审稿意见** —— 三道安全门（不编造 / 不虚诺 / 全覆盖）→ `PASTE_READY.txt` + 详细草稿（参数说明见 [W4 指南](docs/WORKFLOWS_CN.md#workflow-4)）：
@@ -132,7 +132,7 @@
 
 ## 2. 📢 [更新日志 →](CHANGELOG_CN.md)
 
-> 📐 **ARIS Math 分支更新（`math`）** —— 基于上游 ARIS 深度精简（85 → **59** 项技能，`--profile core` = **36** 项核心科研技能）：移除 30 项非数学/工程技能，新增 **`/sci-bot`** 与 **`/agent-reach`**（`dd23f0a`），原生集成 **`/lean4`**（上游 [`lean4-skills`](https://github.com/cameronfreer/lean4-skills) v4.12.0，MIT），包含主线与 Codex 双镜像、4 个证明子代理（`axiom-eliminator`、`proof-golfer`、`proof-repair`、`sorry-filler-deep`）、便携式 `tools/lean4/{bin,lib}/` 运行时与可选 `uvx lean-lsp-mcp` 接入（`f10976a`），并新增 **`/aris-analysis`**（实分析/测度论/泛函分析定理证明、反例尺度构造与证明审计）。上游底座更新（个人科研品味、发布会式论文叙事、离线 HTML/CSS+SVG → 矢量 PDF 画图）详见 [CHANGELOG_CN.md →](CHANGELOG_CN.md#2026-12) ✨
+> 📐 **ARIS Math 分支更新（`math`）** —— 基于上游 ARIS 深度精简与 Wave 1 检索收口（85 → **47** 项技能，`--profile core` = **33** 项核心科研技能）：移除非数学/工程技能并将 12 个细分检索技能无损归入 `/research-lit/references/sources-*.md`；升级 `math_rag` 两阶段 Top-K 召回漏斗与可选 HTTP 稠密 embedding 后端；落地 `math_loop` 通用探针协议（`sympy` / `numeric` / `lean4`）；原生集成 **`/lean4`**（上游 [`lean4-skills`](https://github.com/cameronfreer/lean4-skills) v4.12.0，MIT）与 **`/aris-analysis`**。上游底座更新详见 [CHANGELOG_CN.md →](CHANGELOG_CN.md#2026-12) ✨
 
 更新复制安装的技能 · Claude Code `bash tools/smart_update.sh --apply` · Codex `bash tools/smart_update_codex.sh --apply`
 
@@ -142,7 +142,7 @@
 ## 3. 🚀 快速开始
 
 ```bash
-# 1. 克隆 math 分支并安装 skills（--profile core = 36 项核心技能；--all = 全部 59 项；插件安装见 §9.2）
+# 1. 克隆 math 分支并安装 skills（--profile core = 33 项核心技能；--all = 全部 47 项；插件安装见 §9.2）
 git clone -b math https://github.com/candle233/aris-math.git ~/aris_repo
 bash ~/aris_repo/tools/install_aris.sh ~/your-project
 # 或直接按分组安装数学/Lean 4 + 文献检索 + 自动审稿闭环：
@@ -164,7 +164,7 @@ cd ~/your-project && claude
 > /proof-orchestrator                                   # W7：多天有状态数学证明战役与验证
 > /lean-formalize "theorem statement"                   # A/B/C 形式化命题对齐与传递公理审计
 > /lean4 "prove MyTheorem.lean --commit=ask"            # LSP 优先 sorry 补全、反例证伪、重构与化简
-> /sci-bot "martingale optimal transport"               # 学术全文语义检索与期刊 PDF 读取
+> /research-lit "martingale optimal transport" — sources: sci-bot  # 学术全文语义检索与期刊 PDF 读取
 > /paper-writing "NARRATIVE_REPORT.md" — illustration: html  # W3：发布会叙事 PDF + 离线 HTML/SVG 矢量图
 > /rebuttal "paper/ + reviews" — venue: ICML            # W4：安全有据的 rebuttal
 ```
@@ -178,11 +178,11 @@ cd ~/your-project && claude
 
 ## 4. ✨ 功能亮点
 
-ARIS 现有 **59+ 个 skill**，聚焦数学、理论与通用科研工作流，覆盖文献调研、定理证明与 Lean 4 形式化、选题构思、实验执行、跨模型审计、论文写作、演讲与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
+ARIS 现有 **47+ 个 skill**，聚焦数学、理论与通用科研工作流，覆盖文献调研、定理证明与 Lean 4 形式化、选题构思、实验执行、跨模型审计、论文写作、演讲与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
 
-- 📊 **59 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
-- 🧮 **完整数学与 Lean 4 形式化栈** — `/aris-analysis`（实分析/测度论/泛函分析定理证明、反例尺度构造与证明审计）、`/formula-derivation`、`/proof-writer`、`/proof-checker`、`/proof-orchestrator`、`/lean-formalize`（A/B/C 跨模型命题对齐与传递公理审计）以及内置 `/lean4`（12 个 Lean 4 工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助脚本、可选 `lean-lsp-mcp`）。
-- 📚 **学术全文与多平台检索** — `/sci-bot`（期刊语义搜索、批量 DOI PDF 可用性检查、PDF 全文阅读）、`/agent-reach`、`/arxiv`、`/openalex`、`/semantic-scholar`、`/deepxiv`，配合 **[Research Wiki](#-research-wiki--persistent-research-memory)** 条件记忆（区分 `negative` 与 `mixed` 及重试时机）与个人科研品味。
+- 📊 **47 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
+- 🧮 **完整数学与 Lean 4 形式化栈** — `/aris-analysis`（实分析/测度论/泛函分析、反例尺度构造、`sympy`/`numeric`/`lean4` 通用计算探针与证明审计）、`/formula-derivation`、`/proof-writer`、`/proof-checker`、`/proof-orchestrator`、`/lean-formalize`（A/B/C 跨模型命题对齐与传递公理审计）以及内置 `/lean4`（12 个 Lean 4 工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助脚本、可选 `lean-lsp-mcp`）。
+- 📚 **统一学术全文与多平台检索** — `/research-lit` 统一路由 Sci-Bot MCP（期刊语义搜索、批量 DOI PDF 检查、PDF 全文阅读）、Agent Reach、arXiv、OpenAlex、Semantic Scholar、DeepXiv、AlphaXiv、Exa、Keenable、Firecrawl、WebRouter 与调试检索（12 份按需 `references/sources-*.md`），配合 **[Research Wiki](#-research-wiki--persistent-research-memory)** 条件记忆与个人科研品味。
 - 🤖 **跨模型对抗审** — 快速执行搭配独立审稿人（默认 Codex GPT-6-Astra；可选 `— reviewer: oracle-pro` → **GPT-5.5 Pro**），配合 DBLP/CrossRef 反幻觉引用核查。
 - 🧪 **方向判断与算力漏斗** — M0 基础检查 → M1 公平对照（明确 `GO` 才自主扩到 M2），鼓励 `Baseline + X` 减法创新，证据否定预测时触发补证 / 换向 / 停止。
 - 🛑 **人在回路与灵活生态** — `AUTO_PROCEED` 控制选择检查点；**11 条替代模型路线**（其中部分路线无需 Claude 或 OpenAI API）；可选 [Zotero](docs/integrations/ZOTERO_CN.md)、[Obsidian](docs/integrations/OBSIDIAN_CN.md) 与 [GPU / Vast.ai](docs/GPU_SETUP_CN.md) 未配置时零影响。
@@ -190,7 +190,7 @@ ARIS 现有 **59+ 个 skill**，聚焦数学、理论与通用科研工作流，
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
 
-→ **[按类别浏览全部 59 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
+→ **[按类别浏览全部 47 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
 
 ---
 
@@ -362,14 +362,14 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 | 🧩 [`proof-orchestrator`](skills/proof-orchestrator/SKILL.md) | 数学理论 | 多天有状态证明编排、记号/结构门控与人工 GPT Pro 交接包 | 否 |
 | 📐 [`proof-writer`](skills/proof-writer/SKILL.md) | 数学 / ML 理论 | 严格定理/引理证明撰写——可行性分类、依赖图谱、诚实卡点报告 | 否 |
 | 🔢 [`formula-derivation`](skills/formula-derivation/SKILL.md) | 数学 / 理论 | 科研公式推导、假设梳理、连贯推导链与 LaTeX 排版 | 否 |
-| 📄 [`sci-bot`](skills/sci-bot/SKILL.md) | 文献 / 全文 | 基于 Sci-Bot MCP 的学术期刊语义搜索、批量 DOI PDF 可用性核查、PDF 全文阅读与引用追踪 | Sci-Bot MCP |
-| 🌐 [`agent-reach`](skills/agent-reach/SKILL.md) | 多平台检索 | GitHub、YouTube/B站学术报告、X、Reddit、雪球、V2EX 与网页兜底只读检索 | Agent-Reach |
+| 📄 [`research-lit` (`sources-sci-bot.md`)](skills/research-lit/references/sources-sci-bot.md) | 文献 / 全文 | 基于 Sci-Bot MCP 的学术期刊语义搜索、批量 DOI PDF 可用性核查、PDF 全文阅读与引用追踪（已并入 `/research-lit`） | Sci-Bot MCP |
+| 🌐 [`research-lit` (`sources-agent-reach.md`)](skills/research-lit/references/sources-agent-reach.md) | 多平台检索 | GitHub、YouTube/B站学术报告、X、Reddit、雪球、V2EX 与网页兜底只读检索（已并入 `/research-lit`） | Agent-Reach |
 | 🔬 [`research-refine`](skills/research-refine/SKILL.md) | 通用 | 把模糊 idea 精炼成问题锚点明确、可实现的方法方案（已通过 `/research-refine-pipeline` 融入 W1） | 是 |
 | 🧪 [`experiment-plan`](skills/experiment-plan/SKILL.md) | 通用 | claim-driven 实验路线图，含 ablation、预算和执行顺序 | 否 |
 | 🧭 [`research-refine-pipeline`](skills/research-refine-pipeline/SKILL.md) | 通用 | 一条龙：`/research-refine` → `/experiment-plan` | 是 |
 | 🎤 [`paper-slides`](skills/paper-slides/SKILL.md) | 通用 | 会议演讲幻灯片（beamer → PDF + PPTX），含完整演讲稿、speaker notes、Q&A 预案 | 是 |
 | 📐 [`mermaid-diagram`](skills/mermaid-diagram/SKILL.md) | 通用 | Mermaid 图表（20+ 种类型）——无需 API key 的免费矢量示意图 | 否 |
-| 🤖 [`skills-codex`](skills/skills-codex/) | 通用 | 全部 59 项主线科研技能的 Codex CLI 同步包（含 `aris-analysis`、`lean4`、`sci-bot`、`agent-reach`、`result-to-claim`、`rebuttal`）+ `shared-references/` 支持目录 | — |
+| 🤖 [`skills-codex`](skills/skills-codex/) | 通用 | 全部 47 项主线科研技能的 Codex CLI 同步包（含 `aris-analysis`、`lean4`、`research-lit` + 12 份数据源参考、`result-to-claim`、`rebuttal`）+ `shared-references/` 支持目录 | — |
 
 </details>
 
@@ -432,9 +432,9 @@ git clone -b math https://github.com/candle233/aris-math.git ~/aris_repo
 cd ~/your-paper-project
 
 # Claude Code（扁平逐项 symlink，manifest 追踪）
-bash ~/aris_repo/tools/install_aris.sh --profile core                 # 36 项核心科研技能
+bash ~/aris_repo/tools/install_aris.sh --profile core                 # 33 项核心科研技能
 bash ~/aris_repo/tools/install_aris.sh --groups theory,lit-search     # 数学/Lean 4 + 文献检索（或按 --skills / --exclude 选择）
-bash ~/aris_repo/tools/install_aris.sh --all                          # 全部 59 项（TTY 无参数打开勾选菜单）
+bash ~/aris_repo/tools/install_aris.sh --all                          # 全部 47 项（TTY 无参数打开勾选菜单）
 
 # Codex mirror 项目级受管安装 · Windows PowerShell
 bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project

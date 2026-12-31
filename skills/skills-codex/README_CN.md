@@ -4,7 +4,7 @@
 
 ## 当前范围
 
-- 基座覆盖：主线 `skills/` 的 `59` 个 skill 全量同步
+- 基座覆盖：主线 `skills/` 的 `47` 个 skill 全量同步
 - 支持目录：`shared-references/`，与主线 `32/32` 名称完整对齐
 - reviewer-heavy skill 的默认 reviewer 契约：
   - 首轮：`spawn_agent`

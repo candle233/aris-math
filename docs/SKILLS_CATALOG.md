@@ -1,7 +1,7 @@
 # ARIS Skills Catalog
 
-Every skill that ships with ARIS, grouped by role. **59 skills** as of the
-latest update; new skills land via PR and get added to the table below.
+Every skill that ships with ARIS, grouped by role. **47 skills** as of the
+latest update (Wave 1 literature consolidation folded 12 standalone search skills into `/research-lit` on-demand references); new skills land via PR and get added to the table below.
 
 - Each `Skill` link goes to the canonical `SKILL.md` (the LLM-readable spec).
 - `Role` is a one-line summary — see the `SKILL.md` for the full contract,
@@ -43,19 +43,7 @@ Paper retrieval, summarization, novelty verification.
 
 | Skill | Role | Requires |
 |---|---|---|
-| [`/research-lit`](../skills/research-lit/SKILL.md) | Multi-source literature search — Zotero / Obsidian / local PDFs / web / arXiv / S2 / DeepXiv / Exa / Gemini / OpenAlex with cross-source dedup | None (sources gated by MCP / SDK availability) |
-| [`/arxiv`](../skills/arxiv/SKILL.md) | Search, download, summarize arXiv papers; multi-result table + per-paper detail | None |
-| [`/semantic-scholar`](../skills/semantic-scholar/SKILL.md) | Published-venue paper search (IEEE / ACM / Springer) — citation counts, venue metadata, TLDR | None (rate-limited without S2 API key) |
-| [`/deepxiv`](../skills/deepxiv/SKILL.md) | Progressive paper reading — search → brief → head → section → trending → web search | `pip install deepxiv-sdk` |
-| [`/exa-search`](../skills/exa-search/SKILL.md) | AI-powered broad web search with content extraction — blogs, docs, news, papers | `pip install exa-py` + `EXA_API_KEY` |
-| [`/webrouter-search`](../skills/webrouter-search/SKILL.md) | Keyless web search with backend fallback, plus Markdown reading for a public page or paper PDF | Python 3.11+ and `webrouter` in a dedicated environment |
-| [`/keenable-search`](../skills/keenable-search/SKILL.md) | Keyless broad web search with page-text snippets, plus fetching a known URL as markdown (blogs, docs, project pages, news) | None (optional `KEENABLE_API_KEY` raises rate limits) |
-| [`/firecrawl-search`](../skills/firecrawl-search/SKILL.md) | Broad web search with full-page markdown, plus scraping a known URL (HTML or PDF) to markdown — blogs, docs, project pages, technical reports | `FIRECRAWL_API_KEY` |
-| [`/web-debug-search`](../skills/web-debug-search/SKILL.md) | Multi-source debugging search across GitHub, Stack Exchange, Chinese technical communities, and general web — routing, compatibility, and discovery-only results | None |
-| [`/openalex`](../skills/openalex/SKILL.md) | OpenAlex API search — 250M+ open citation graph, institutional affiliations, funding data | `pip install requests` |
-| [`/sci-bot`](../skills/sci-bot/SKILL.md) | Sci-Bot MCP semantic full-text journal search, batch DOI PDF availability check (`present`), full-text PDF reading (`read`), citations (`cite`), and opt-in synthesis (`answer`) | `sci-bot` MCP server |
-| [`/agent-reach`](../skills/agent-reach/SKILL.md) | Read-only multi-platform retrieval (GitHub repos/issues, YouTube/Bilibili seminar transcripts, Twitter/X, Reddit, Xueqiu, V2EX, Xiaohongshu, web fallback) | `agent-reach` MCP or CLI |
-| [`/alphaxiv`](../skills/alphaxiv/SKILL.md) | Quick single-paper lookup via [AlphaXiv](https://www.alphaxiv.org) — three-tier fallback (overview → markdown → LaTeX source) | None |
+| [`/research-lit`](../skills/research-lit/SKILL.md) | Unified multi-source literature & web search router — Zotero / Obsidian / local PDFs / web / arXiv / AlphaXiv / DeepXiv / Semantic Scholar / OpenAlex / Sci-Bot MCP / Agent Reach / Exa / Keenable / Firecrawl / WebRouter / web debugging (12 source guides consolidated under `skills/research-lit/references/sources-*.md`; all `tools/*.py` fetchers and MCP servers remain intact) | None (sources gated by MCP / SDK availability) |
 | [`/novelty-check`](../skills/novelty-check/SKILL.md) | Verify a research idea is novel against recent literature — multi-source search + cross-model verification + closest-prior-work table | Codex MCP |
 
 ## 💡 Ideation & Method Design

@@ -27,7 +27,7 @@ acceptance requires actual identities, completed scope, and the applicable gate.
 The two partial overlays are frozen; [migration](skills/skills-codex/README.md#migrate-frozen-partial-overlays)
 preserves existing links and customizations.
 
-**Full catalog**: [`docs/SKILLS_CATALOG.md`](docs/SKILLS_CATALOG.md) — **59 skills**, grouped by role. Installers support `--profile core` (**36** core research skills) or `all` (**59**). Seven low-frequency or privileged skills (`meta-apply`, `citation-crosscheck`, `proof-orchestrator`, `research-implement-feature`, `auto-review-loop-llm`, `webrouter-search`, `wiki-enrich`) are **explicit-only** (`disable-model-invocation: true` / `allow_implicit_invocation: false`) and must be invoked by name. Deep guides: [`SETUP_GUIDE.md`](SETUP_GUIDE.md) · [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) · [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
+**Full catalog**: [`docs/SKILLS_CATALOG.md`](docs/SKILLS_CATALOG.md) — **47 skills**, grouped by role. Installers support `--profile core` (**33** core research skills) or `all` (**47**). Six low-frequency or privileged skills (`meta-apply`, `citation-crosscheck`, `proof-orchestrator`, `research-implement-feature`, `auto-review-loop-llm`, `wiki-enrich`) are **explicit-only** (`disable-model-invocation: true` / `allow_implicit_invocation: false`) and must be invoked by name. Deep guides: [`SETUP_GUIDE.md`](SETUP_GUIDE.md) · [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) · [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
 
 Choose one theory entry by the requested deliverable. Honor an explicit skill request.
 

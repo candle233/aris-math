@@ -1,6 +1,6 @@
 ---
 name: research-lit
-description: Search and analyze research papers, find related work, summarize key ideas. Use when user says "find papers", "related work", "literature review", "what does this paper say", or needs to understand academic papers.
+description: Unified literature, paper, and web search router (arXiv, AlphaXiv, DeepXiv, Semantic Scholar, OpenAlex, Sci-Bot MCP, Agent Reach, Exa, Keenable, Firecrawl, WebRouter, web debugging, Zotero, Obsidian, local PDFs). Use when user says "find papers", "related work", "literature review", "search arxiv", "summarize paper", "openalex", "semantic scholar", "sci-bot", "exa search", "firecrawl", "keenable", "web debug search", or needs to retrieve or understand academic papers and technical sources.
 argument-hint: "[paper-topic-or-url]"
 allowed-tools: Bash(*), Read, Glob, Grep, WebSearch, WebFetch, Write, Agent(aris-fanout-leaf), mcp__zotero__*, mcp__obsidian-vault__*, mcp__sci-bot__*, mcp__agent-reach__*
 ---
@@ -82,6 +82,25 @@ Examples:
 | 11 | **Agent Reach** (MCP / CLI) | `agent-reach` | `mcp__agent-reach__*` or `command -v agent-reach` is available | Read-only multi-platform retrieval (GitHub solver/proof repos & issues, YouTube/Bilibili seminar subtitles & transcripts, Twitter/X threads, Reddit, Xueqiu, JS-rendered web fallback). **Only runs when explicitly requested** via `— sources: agent-reach` or `— sources: all, agent-reach` |
 
 > **Graceful degradation**: If no MCP servers are configured, the skill works exactly as before (local PDFs + web search). Zotero and Obsidian are pure additions.
+
+### Consolidated Source References (Progressive Disclosure)
+
+The 12 former standalone search skills are consolidated here as on-demand references under `references/`. Load **only** the reference matching the user's requested source; all underlying `tools/*.py` fetchers and MCP servers remain intact:
+
+| Source / Mode | Reference | Underlying Tool / MCP |
+|---|---|---|
+| arXiv search & PDF download | [sources-arxiv.md](references/sources-arxiv.md) | `tools/arxiv_fetch.py` |
+| Single-paper AlphaXiv lookup | [sources-alphaxiv.md](references/sources-alphaxiv.md) | WebFetch / AlphaXiv |
+| Progressive DeepXiv reading | [sources-deepxiv.md](references/sources-deepxiv.md) | `tools/deepxiv_fetch.py` + `deepxiv` CLI |
+| Semantic Scholar venue/citation search | [sources-semantic-scholar.md](references/sources-semantic-scholar.md) | `tools/semantic_scholar_fetch.py` |
+| OpenAlex 250M+ citation graph | [sources-openalex.md](references/sources-openalex.md) | `tools/openalex_fetch.py` |
+| Sci-Bot full-text journal PDF search | [sources-sci-bot.md](references/sources-sci-bot.md) | `sci-bot` MCP server |
+| Multi-platform read-only discovery | [sources-agent-reach.md](references/sources-agent-reach.md) | `agent-reach` MCP / CLI (+ `references/agent-reach/`) |
+| Exa AI web search | [sources-exa.md](references/sources-exa.md) | `tools/exa_search.py` |
+| Keenable keyless web search & fetch | [sources-keenable.md](references/sources-keenable.md) | `tools/keenable_search.py` |
+| Firecrawl search & full-page scrape | [sources-firecrawl.md](references/sources-firecrawl.md) | `tools/firecrawl_search.py` |
+| WebRouter keyless search & PDF read | [sources-webrouter.md](references/sources-webrouter.md) | `tools/webrouter_search.py` |
+| Non-academic debugging search | [sources-web-debug.md](references/sources-web-debug.md) | WebSearch / WebFetch (discovery-only) |
 
 ## Workflow
 

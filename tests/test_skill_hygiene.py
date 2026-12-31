@@ -155,8 +155,16 @@ def test_pruning_cli_and_meta_optimize_mirror_wiring() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     data = json.loads(proc.stdout)
-    assert data["skills_scanned"] == 59
+    assert data["skills_scanned"] == 47
     assert data["unused_check_status"] == "insufficient_sessions"
+    assert data["family_overlap_candidates"]
+    fams = {item["family"]: item for item in data["family_overlap_candidates"]}
+    assert "literature-and-web-search" not in fams  # Wave 1 consolidated 13 -> 1
+    assert "paper-write" in fams["paper-drafting-and-planning"]["candidate_fold_or_demote"]
+    assert "auto-review-loop-llm" in fams["review-and-critique-loops"]["candidate_fold_or_demote"]
+    assert "research-review" in fams["review-and-critique-loops"]["keep_distinct"]
+    assert data["consolidation_summary"]["family_consolidation_candidates"] >= 10
+    assert data["thin_wrapper_candidates"]
 
     main_meta = (REPO_ROOT / "skills" / "meta-optimize" / "SKILL.md").read_text(encoding="utf-8")
     codex_meta = (REPO_ROOT / "skills" / "skills-codex" / "meta-optimize" / "SKILL.md").read_text(encoding="utf-8")
@@ -164,3 +172,13 @@ def test_pruning_cli_and_meta_optimize_mirror_wiring() -> None:
     assert "skill_hygiene.py" in codex_meta and "New-Skill admission gate" in codex_meta
     assert ".aris/tools" not in codex_meta
     assert "mcp__codex__codex" not in codex_meta
+
+
+def test_codex_sync_audit_helper() -> None:
+    from tools.sync_codex_skills import audit_codex_sync
+
+    report = audit_codex_sync()
+    assert report["ok"] is True
+    assert report["main_skills_count"] == 47
+    assert report["codex_skills_count"] == 47
+    assert report["forbidden_token_violations"] == []

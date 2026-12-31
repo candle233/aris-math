@@ -2,27 +2,20 @@
 # Format: <skill>\t<profile>\t<invocation>
 # profile: core | optional | retired
 # invocation: implicit | explicit-only | retired
-agent-reach	core	implicit
-alphaxiv	optional	implicit
 analyze-results	core	implicit
 aris-analysis	optional	implicit
-arxiv	core	implicit
 auto-paper-improvement-loop	core	implicit
 auto-review-loop	core	implicit
 auto-review-loop-llm	optional	explicit-only
 citation-audit	core	implicit
 citation-crosscheck	core	explicit-only
-deepxiv	optional	implicit
-exa-search	optional	implicit
 experiment-audit	core	implicit
 experiment-bridge	core	implicit
 experiment-plan	core	implicit
-firecrawl-search	optional	implicit
 formula-derivation	optional	implicit
 idea-creator	core	implicit
 idea-discovery	core	implicit
 integrity-forensics	core	implicit
-keenable-search	optional	implicit
 kill-argument	core	implicit
 lean-formalize	optional	implicit
 lean4	optional	implicit
@@ -31,7 +24,6 @@ meta-apply	optional	explicit-only
 meta-optimize	optional	implicit
 monitor-experiment	core	implicit
 novelty-check	core	implicit
-openalex	optional	implicit
 paper-claim-audit	core	implicit
 paper-compile	core	implicit
 paper-figure	core	implicit
@@ -55,9 +47,5 @@ research-wiki	core	implicit
 resubmit-pipeline	core	implicit
 result-to-claim	core	implicit
 run-experiment	core	implicit
-sci-bot	core	implicit
-semantic-scholar	optional	implicit
 slides-polish	optional	implicit
-web-debug-search	optional	implicit
-webrouter-search	optional	explicit-only
 wiki-enrich	core	explicit-only

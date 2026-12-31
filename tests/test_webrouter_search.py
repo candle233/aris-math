@@ -91,7 +91,7 @@ def test_backend_error_is_reported(helper, sdk, capsys):
 @pytest.mark.parametrize("layout", ["manifest", "pointer", "project_link", "repository"])
 def test_skill_resolves_helper(tmp_path, mirror, layout):
     skills_root = SKILLS / "skills-codex" if mirror else SKILLS
-    skill = (skills_root / "webrouter-search/SKILL.md").read_text()
+    skill = (skills_root / "research-lit/references/sources-webrouter.md").read_text(encoding="utf-8")
     resolver = re.search(r"```bash\n(.*?)```", skill.split("### Step 2: Locate Script", 1)[1], re.S)[1]
 
     project = tmp_path / "project"

@@ -3,8 +3,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILLS = (
-    REPO_ROOT / "skills" / "web-debug-search" / "SKILL.md",
-    REPO_ROOT / "skills" / "skills-codex" / "web-debug-search" / "SKILL.md",
+    REPO_ROOT / "skills" / "research-lit" / "references" / "sources-web-debug.md",
+    REPO_ROOT / "skills" / "skills-codex" / "research-lit" / "references" / "sources-web-debug.md",
 )
 
 
