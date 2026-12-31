@@ -71,22 +71,26 @@ def parser():
     start.add_argument("--seconds", type=int)
     start.add_argument("--tokens", type=int)
     start.add_argument("--max-failures", type=int)
+    start.add_argument("--context-id", help="explicit versioned context ID for general math runs (e.g. Opt@1)")
+    start.add_argument("--context-name", help="human-readable domain/context name for general math runs")
+    start.add_argument("--assumption", action="append", default=[], help="explicit hypothesis (repeatable)")
     start.add_argument("--no-memory", action="store_true")
     start.add_argument("--w7", action="store_true", help="explicitly link a new W7 run directory")
     start.add_argument("--strict", action="store_true", help="provisional reviews cannot advance workflow phases")
     start.add_argument("--executor", default="codex")
     subs.add_parser("event", help="fetch one full observation").add_argument("step", type=int)
     subs.add_parser("snapshot").add_argument("--jsonl", action="store_true", help="stream records for routes.py")
-    for op in ("status", "next", "dispatch", "export"):
+    for op in ("status", "next", "dispatch", "export", "probes"):
         subs.add_parser(op)
     for cmd in (start, subs.add_parser("run"), subs.add_parser("resume")):
-        cmd.add_argument("--backend", choices=("local", "stdio"), required=cmd.prog.endswith(" run"),
-                         help="local offline calculus or bound NDJSON host exchanges")
+        cmd.add_argument("--backend", choices=("local", "example-oscillation", "stdio"), required=cmd.prog.endswith(" run"),
+                         help="NDJSON host exchanges (stdio) or legacy scalar oscillation example (local / example-oscillation)")
         cmd.add_argument("--timeout", type=float, help="maximum seconds per backend attempt")
-    probe = subs.add_parser("probe", help="run one trusted local checker and validate its structured result")
-    probe.add_argument("script", type=Path)
+    probe = subs.add_parser("probe", help="run a built-in (sympy/numeric/lean4) or custom local checker and validate its result")
+    probe.add_argument("script", help="built-in probe name (sympy, numeric, lean4) or path to a local Python checker")
     probe.add_argument("action")
     probe.add_argument("data", type=Path)
+    probe.add_argument("--timeout", type=float, default=60.0, help="maximum seconds for probe execution (default: 60)")
     subs.add_parser("observe").add_argument("--result", default="-", help="bound observation JSON file or stdin")
     for op in ("changed", "cancel", "link", "reconcile", "reopen"):
         cmd = subs.add_parser(op)
@@ -111,9 +115,24 @@ def execute(args):
                 "context", "goal", "snapshot", "methods", "max_steps", "max_failures", "seconds", "tokens"},
                 "unsupported run input")
         else:
-            from .calculus import specification
             question = args.question if args.question is not None else args.question_file.read_text(encoding="utf-8-sig")
-            spec = specification(question)
+            if args.context_id or args.context_name or args.assumption:
+                ctx_id = args.context_id or "Math@1"
+                ctx_name = args.context_name or "general mathematical research"
+                assumptions = list(args.assumption) or ["Use only the hypotheses in the original question."]
+                spec = {
+                    "context": ctx_id,
+                    "goal": "T@1",
+                    "snapshot": [
+                        {"id": ctx_id, "ctx": ctx_id, "kind": "context", "name": ctx_name,
+                         "logic": "classical", "assumptions": assumptions},
+                        {"id": "T@1", "ctx": ctx_id, "kind": "goal", "name": "research question",
+                         "statement": question},
+                    ],
+                }
+            else:
+                from .calculus import specification
+                spec = specification(question)
             spec["source"] = question
         if not args.strict:
             from tools.review_gate import derive_model_family
@@ -140,9 +159,12 @@ def execute(args):
         return session.snapshot()
     elif args.op == "dispatch":
         return session.dispatch() or session.status()
+    elif args.op == "probes":
+        from .probes import list_probes
+        return {"protocol_version": 1, "probes": list_probes()}
     elif args.op == "probe":
         from .observations import Probe
-        return session.run(Probe(args.script, args.action, args.data), limit=1)
+        return session.run(Probe(args.script, args.action, args.data, timeout=args.timeout), limit=1)
     elif args.op == "observe":
         return session.observe(**read(args.result))
     elif args.op == "changed":
@@ -155,7 +177,7 @@ def execute(args):
         return session.reconcile(args.event, args.action_id, args.reason)
     elif args.op == "reopen":
         return session.reopen(args.event, args.reason)
-    if args.backend == "local":
+    if args.backend in ("local", "example-oscillation"):
         from .calculus import solve
         return session.run(solve, source="local-calculus", timeout=args.timeout)
     if args.backend == "stdio":

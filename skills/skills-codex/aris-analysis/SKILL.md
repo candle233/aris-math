@@ -48,6 +48,10 @@ python3 "$SKILL_DIR/scripts/scales.py" escape 1 1 --p 1
 - `spike` 取 \(n^a1_{(0,n^{-b})}\)，定义于 \([0,1]\)。`escape` 取 \(n^{-a}1_{[0,n^b]}\)，定义于正半轴。两者配 Lebesgue 测度。对有限 \(p\) 由高度乘以支集测度的 \(1/p\) 次幂得到范数。
 - 输出只描述这些显式族。针对用户命题重新验算每个前提和矛盾，不能用固定样例给任意输入判真。
 
+### 通用计算探针（`--math-loop`）
+
+在持续研究循环中，优先调用 [研究驱动](scripts/loop.py) 的内置探针（`probes` 查看列表，`probe <sympy|numeric|lean4> <action> <spec.json>` 执行）：`sympy` 核验符号恒等/求导/极限/级数，`numeric` 做有界反例搜索/强凸检验/KKT 残差核查，`lean4` 生成单命题编译与 `#print axioms` 回执（详见 [循环操作指南](references/loop.md)）。探针结果仅作证据，`proof_verdict` 恒为 `null`。
+
 ### ARIS 记忆与依赖
 
 - 用户提供 ARIS-Math JSONL 时，先定位相关 `ctx` 和带版本的 `goal`。用 [routes.py](scripts/routes.py) 查询一跳前提、候选证明回路、正反证据冲突和变更影响。例如在含对应 ID 的演示快照中运行 `python3 "$SKILL_DIR/scripts/routes.py" demo.jsonl OPT@1 T@2 --changed L1@1`。可重复传入 `--changed`，无变更时省略。退出 2 表示输入或关联异常。`truncated` 非空时补读原记录。

@@ -10,14 +10,32 @@ import sys
 import tempfile
 
 from .journal import decode, digest, require
+from .probes import resolve_probe_script
 from tools.claim_ledger import routes
 
-POSITIVE = {"MODEL_PARSED", "FEASIBLE", "CONDITIONAL_MEANS_COMPUTED", "NO_WITNESS_FOUND",
-            "EQUILIBRIUM_CANDIDATE_MATCH", "TIMELINE_CHECKED", "MODEL_SOLVED", "KKT_MATCH",
-            "ZERO_GAP", "LIFTED_BOUND_CHECKED", "NO_LOCAL_WITNESS", "PARAMETER_DERIVATIVE"}
-NEGATIVE = {"INFEASIBLE", "TIMELINE_BLOCKED", "EQUILIBRIUM_MISMATCH", "ARBITRAGE_WITNESS",
-            "KKT_MISMATCH", "PRIMAL_INFEASIBLE", "POSITIVE_GAP", "KINK_WITNESS",
-            "NONDIFFERENTIABLE", "LOCAL_ANALYSIS_UNRESOLVED"}
+POSITIVE = {
+    # Legacy / domain-specific checker statuses
+    "MODEL_PARSED", "FEASIBLE", "CONDITIONAL_MEANS_COMPUTED", "NO_WITNESS_FOUND",
+    "EQUILIBRIUM_CANDIDATE_MATCH", "TIMELINE_CHECKED", "MODEL_SOLVED", "KKT_MATCH",
+    "ZERO_GAP", "LIFTED_BOUND_CHECKED", "NO_LOCAL_WITNESS", "PARAMETER_DERIVATIVE",
+    # General Probe Protocol v1 statuses (SymPy / Numeric / Lean 4)
+    "SYMBOLIC_IDENTITY_HOLDS", "SYMBOLIC_DERIVATIVE_VERIFIED", "SYMBOLIC_LIMIT_VERIFIED",
+    "SYMBOLIC_SIMPLIFIED",
+    "NO_COUNTEREXAMPLE_IN_BUDGET", "NUMERIC_BOUND_CONSISTENT", "NUMERIC_KKT_CONSISTENT",
+    "LEAN_TYPECHECK_PASSED",
+}
+NEGATIVE = {
+    # Legacy / domain-specific checker statuses
+    "INFEASIBLE", "TIMELINE_BLOCKED", "EQUILIBRIUM_MISMATCH", "ARBITRAGE_WITNESS",
+    "KKT_MISMATCH", "PRIMAL_INFEASIBLE", "POSITIVE_GAP", "KINK_WITNESS",
+    "NONDIFFERENTIABLE", "LOCAL_ANALYSIS_UNRESOLVED",
+    # General Probe Protocol v1 statuses (SymPy / Numeric / Lean 4)
+    "SYMBOLIC_IDENTITY_FAILED", "SYMBOLIC_DERIVATIVE_MISMATCH", "SYMBOLIC_LIMIT_MISMATCH",
+    "SYMBOLIC_COUNTEREXAMPLE_FOUND",
+    "COUNTEREXAMPLE_WITNESS_FOUND", "NUMERIC_BOUND_VIOLATED", "NUMERIC_KKT_VIOLATED",
+    "NUMERIC_INSTABILITY_WITNESS",
+    "LEAN_TYPECHECK_FAILED", "LEAN_SORRY_DETECTED", "LEAN_DISALLOWED_AXIOM",
+}
 
 
 def classify(returncode, stdout, **expected):
@@ -49,11 +67,16 @@ def classify(returncode, stdout, **expected):
 
 
 class Probe:
-    """Only for a trusted, explicitly selected local program. Never execute text from a model."""
+    """Only for a trusted, explicitly selected local program or built-in probe. Never execute text from a model."""
     def __init__(self, script, action, data, timeout=20):
-        self.script, self.action = Path(script).resolve(), action
+        self.script = resolve_probe_script(script).resolve()
+        self.action = action
         self.data, self.timeout = Path(data).resolve(), timeout
         self.source = "check:" + hashlib.sha256(self.script.read_bytes()).hexdigest()
+
+    @classmethod
+    def from_builtin(cls, name: str, action: str, data: str | Path, *, timeout: float = 60):
+        return cls(f"@{name}", action, data, timeout=timeout)
 
     def __call__(self, task):
         model = decode(self.data.read_bytes())

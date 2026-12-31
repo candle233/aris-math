@@ -302,8 +302,10 @@ class Session:
             nearby.update(rows[choice["route"]]["needs"])
         versions = {"scheduler": 2, "executor": s["spec"]["executor"]}
         if source == "local-calculus":
-            for name in ("calculus.py", "_quadratic.py"):
-                versions[name] = hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+            for rel in ("calculus.py", "_quadratic.py", "examples/oscillation_quadratic.py"):
+                p = Path(__file__).parent / rel
+                if p.is_file():
+                    versions[rel] = hashlib.sha256(p.read_bytes()).hexdigest()
         task = dict(choice, goal={k:v for k,v in goal.items() if k != "statement"}, versions=versions,
                     head_digest=planner.signature(ctx, rows[s["head"]]),
                     human_direction=s["human_direction"],
