@@ -19,6 +19,13 @@ from typing import Any, Callable
 
 from . import revisions
 from .assumptions import match_conditions
+from .embeddings import (
+    EmbedCallable,
+    EmbedderSpec,
+    SPARSE_EMBEDDER_NAME,
+    resolve_embedder,
+    vector_cosine,
+)
 from .parsers import parse_document
 from .schema import (
     DocumentRecord,
@@ -74,13 +81,36 @@ class KnowledgeStore:
         self,
         db_path: str | Path,
         *,
-        embed_fn: Callable[[str], dict[str, float]] | None = None,
+        embed_fn: EmbedCallable | None = None,
+        embedder_name: str | None = None,
+        embed_url: str | None = None,
+        embed_model: str | None = None,
+        embed_api_key: str | None = None,
+        embed_timeout: float = 15.0,
         read_only: bool = False,
     ) -> None:
         self.db_path = Path(db_path)
-        self.embed_fn = embed_fn
+        self._embedder_cfg = {
+            "embedder_name": embedder_name,
+            "embed_url": embed_url,
+            "embed_model": embed_model,
+            "embed_api_key": embed_api_key,
+            "embed_timeout": embed_timeout,
+        }
+        self._embed_fn: EmbedCallable | None = None
+        self.embedder: EmbedderSpec = resolve_embedder(embed_fn, **self._embedder_cfg)
+        self._embed_fn = embed_fn
         self.read_only = read_only
         self._conn = self._open_and_validate()
+
+    @property
+    def embed_fn(self) -> EmbedCallable | None:
+        return self._embed_fn
+
+    @embed_fn.setter
+    def embed_fn(self, fn: EmbedCallable | None) -> None:
+        self._embed_fn = fn
+        self.embedder = resolve_embedder(fn, **self._embedder_cfg)
 
     def _open_and_validate(self) -> sqlite3.Connection:
         existed = self.db_path.exists() and self.db_path.stat().st_size > 0
@@ -255,10 +285,37 @@ class KnowledgeStore:
     def __exit__(self, *args: Any) -> None:
         self.close()
 
-    def _compute_vec(self, text: str, formula_tokens: list[str]) -> tuple[dict[str, float], str]:
-        if self.embed_fn is not None:
-            return self.embed_fn(text), "custom"
-        return compute_sparse_vector(text, formula_tokens=formula_tokens), "builtin-bilingual-sparse-v1"
+    def _compute_vec(self, text: str, formula_tokens: list[str]) -> tuple[dict[str, float] | list[float], str]:
+        return self.embedder.embed(text, formula_tokens)
+
+    def reindex_vectors(self) -> dict[str, Any]:
+        """Recompute stored vectors for all active objects using the configured embedder."""
+        if self.read_only:
+            raise PermissionError("KnowledgeStore opened read_only=True")
+        rows = self._conn.execute(
+            "SELECT o.id, o.title, o.normalized_text, o.predicates_json, o.formula_tokens_json "
+            "FROM objects o JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision"
+        ).fetchall()
+        updated = 0
+        with self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            for row in rows:
+                preds = json.loads(row["predicates_json"])
+                ftoks = json.loads(row["formula_tokens_json"])
+                bilingual = expand_bilingual_terms(f"{row['title']} {row['normalized_text']} {' '.join(preds)}")
+                vec_text = f"{row['title']} {row['normalized_text']} {' '.join(preds)} {' '.join(bilingual)}"
+                vec, embedder_name = self._compute_vec(vec_text, ftoks)
+                self._conn.execute(
+                    "INSERT OR REPLACE INTO vectors(object_id, vector_json, embedder) VALUES (?, ?, ?)",
+                    (row["id"], json.dumps(vec, separators=(",", ":")), embedder_name),
+                )
+                updated += 1
+        return {
+            "status": "reindexed",
+            "embedder": self.embedder.name,
+            "is_dense": self.embedder.is_dense,
+            "objects_reindexed": updated,
+        }
 
     def ingest(
         self,
@@ -594,6 +651,50 @@ class KnowledgeStore:
             "edges": edges_found,
         }
 
+    def _build_metadata_prefilter(
+        self,
+        obj_types: list[str] | None,
+        want_domains: set[str],
+        req_preds: set[str],
+    ) -> tuple[list[str], list[Any]]:
+        where_clauses: list[str] = []
+        params: list[Any] = []
+        if obj_types:
+            placeholders = ",".join("?" for _ in obj_types)
+            where_clauses.append(f"o.obj_type IN ({placeholders})")
+            params.extend([t.lower() for t in obj_types])
+        if want_domains:
+            dom_clauses = ["lower(o.domains_json) LIKE ?" for _ in want_domains]
+            where_clauses.append("(" + " OR ".join(dom_clauses) + ")")
+            params.extend([f'%"{d}"%' for d in sorted(want_domains)])
+        for pred in sorted(req_preds):
+            where_clauses.append("lower(o.predicates_json) LIKE ?")
+            params.append(f'%"{pred}"%')
+        return where_clauses, params
+
+    def _fetch_candidate_rows(
+        self,
+        candidate_ids: list[str],
+        where_clauses: list[str],
+        params: list[Any],
+    ) -> list[sqlite3.Row]:
+        if not candidate_ids:
+            return []
+        rows: list[sqlite3.Row] = []
+        chunk_size = 800
+        for i in range(0, len(candidate_ids), chunk_size):
+            chunk = candidate_ids[i : i + chunk_size]
+            placeholders = ",".join("?" for _ in chunk)
+            clauses = [f"o.id IN ({placeholders})", *where_clauses]
+            sql = (
+                "SELECT o.*, v.vector_json, v.embedder FROM objects o "
+                "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
+                "LEFT JOIN vectors v ON v.object_id=o.id "
+                "WHERE " + " AND ".join(clauses)
+            )
+            rows.extend(self._conn.execute(sql, [*chunk, *params]).fetchall())
+        return rows
+
     def search(
         self,
         query: str,
@@ -605,22 +706,39 @@ class KnowledgeStore:
         formula: str | None = None,
         limit: int = 10,
         include_graph: bool = False,
+        candidate_k: int = 300,
     ) -> dict[str, Any]:
-        """Hybrid retrieval: BM25 + Trigram + Bilingual Vector + Formula Structure + Assumption Filters."""
+        """Two-stage hybrid retrieval: indexed Top-K candidate pre-filter -> vector/formula rerank.
+
+        Stage 1 collects up to `candidate_k` candidate IDs via SQLite FTS5 (BM25 + formula tokens),
+        FTS5 trigram, exact ID/label/title lookup, and SQL metadata pre-filters, avoiding full-table
+        `vector_json` deserialization on large corpora (`10^4+` theorems). Pass `candidate_k=0` to
+        force an exhaustive scan.
+        """
         q_norm = normalize_statement(query)
         bilingual_exp = expand_bilingual_terms(q_norm)
         query_formula_tokens = extract_formula_tokens(formula or query)
-        q_vec, _ = self._compute_vec(f"{q_norm} {' '.join(bilingual_exp)}", query_formula_tokens)
+        q_vec_text = f"{q_norm} {' '.join(bilingual_exp)}".strip()
+        q_vec, q_embedder = self._compute_vec(q_vec_text, query_formula_tokens)
+        q_is_dense = isinstance(q_vec, list)
+        q_sparse_fallback: dict[str, float] | None = None
 
-        # 1. BM25 score map (FTS5 unicode61)
+        req_preds = {p.lower().strip() for p in (required_assumptions or []) if p.strip()}
+        exc_preds = {p.lower().strip() for p in (exclude_assumptions or []) if p.strip()}
+        want_domains = {d.lower().strip() for d in (domains or []) if d.strip()}
+        q_low = q_norm.lower()
+        effective_k = max(int(candidate_k), max(1, limit) * 5) if candidate_k > 0 else 0
+
+        # 1. BM25 score map (FTS5 unicode61: text + bilingual terms + formula tokens)
         bm25_scores: dict[str, float] = {}
+        fts_limit = effective_k if effective_k > 0 else 1000
         fts_terms = re.findall(r"[A-Za-z0-9_]{2,}|[\u4e00-\u9fff]+", q_norm) + bilingual_exp
         fts_expr = _safe_fts_query(fts_terms)
         if fts_expr:
             try:
                 for row in self._conn.execute(
-                    "SELECT object_id, bm25(objects_fts) AS rank FROM objects_fts WHERE objects_fts MATCH ? ORDER BY rank LIMIT 80",
-                    (fts_expr,),
+                    "SELECT object_id, bm25(objects_fts) AS rank FROM objects_fts WHERE objects_fts MATCH ? ORDER BY rank LIMIT ?",
+                    (fts_expr, fts_limit),
                 ).fetchall():
                     # SQLite bm25() returns negative numbers (more negative = better)
                     raw_bm25 = max(0.0, -float(row["rank"]))
@@ -628,41 +746,156 @@ class KnowledgeStore:
             except sqlite3.OperationalError:
                 pass
 
+        # 1b. Formula-token FTS5 recall (captures pure or heavy formula queries without full scan)
+        formula_fts_ids: list[str] = []
+        if query_formula_tokens:
+            formula_expr = _safe_fts_query(query_formula_tokens)
+            if formula_expr:
+                try:
+                    for row in self._conn.execute(
+                        "SELECT object_id FROM objects_fts WHERE formula_tokens MATCH ? ORDER BY bm25(objects_fts) LIMIT ?",
+                        (formula_expr, min(fts_limit, 200)),
+                    ).fetchall():
+                        formula_fts_ids.append(row["object_id"])
+                except sqlite3.OperationalError:
+                    pass
+
         # 2. Trigram boost for CJK / exact substring queries
         trigram_scores: dict[str, float] = {}
+        trigram_limit = min(max(40, effective_k // 2 if effective_k > 0 else 80), 120)
         for seg in _trigram_candidates(q_norm):
             try:
                 for row in self._conn.execute(
-                    'SELECT object_id FROM objects_trigram WHERE objects_trigram MATCH ? LIMIT 40',
-                    (f'"{seg}"',),
+                    'SELECT object_id FROM objects_trigram WHERE objects_trigram MATCH ? LIMIT ?',
+                    (f'"{seg}"', trigram_limit),
                 ).fetchall():
                     trigram_scores[row["object_id"]] = max(trigram_scores.get(row["object_id"], 0.0), 0.75)
             except sqlite3.OperationalError:
                 pass
 
-        # 3. Scan candidates (with vector & formula scoring) applying metadata/assumption filters
-        where_clauses: list[str] = []
-        params: list[Any] = []
-        if obj_types:
-            placeholders = ",".join("?" for _ in obj_types)
-            where_clauses.append(f"o.obj_type IN ({placeholders})")
-            params.extend([t.lower() for t in obj_types])
-
-        sql = (
-            "SELECT o.*, v.vector_json FROM objects o "
-            "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
-            "LEFT JOIN vectors v ON v.object_id=o.id"
+        # 3. Stage-1 candidate selection (avoiding full-table vector_json scan on large KBs)
+        where_clauses, params = self._build_metadata_prefilter(obj_types, want_domains, req_preds)
+        total_active = int(
+            self._conn.execute(
+                "SELECT COUNT(*) FROM objects o JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision"
+            ).fetchone()[0]
         )
-        if where_clauses:
-            sql += " WHERE " + " AND ".join(where_clauses)
 
-        req_preds = {p.lower().strip() for p in (required_assumptions or []) if p.strip()}
-        exc_preds = {p.lower().strip() for p in (exclude_assumptions or []) if p.strip()}
-        want_domains = {d.lower().strip() for d in (domains or []) if d.strip()}
-        q_low = q_norm.lower()
+        candidate_rows: list[sqlite3.Row]
+        if effective_k == 0 or total_active <= effective_k:
+            funnel_mode = "exhaustive" if effective_k == 0 else "small_corpus_full"
+            sql = (
+                "SELECT o.*, v.vector_json, v.embedder FROM objects o "
+                "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
+                "LEFT JOIN vectors v ON v.object_id=o.id"
+            )
+            if where_clauses:
+                sql += " WHERE " + " AND ".join(where_clauses)
+            candidate_rows = self._conn.execute(sql, params).fetchall()
+        elif not q_norm and not formula:
+            funnel_mode = "metadata_scan"
+            sql = (
+                "SELECT o.*, v.vector_json, v.embedder FROM objects o "
+                "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
+                "LEFT JOIN vectors v ON v.object_id=o.id"
+            )
+            if where_clauses:
+                sql += " WHERE " + " AND ".join(where_clauses)
+            sql += " LIMIT ?"
+            candidate_rows = self._conn.execute(sql, [*params, effective_k]).fetchall()
+        else:
+            funnel_mode = "prefilter_top_k"
+            candidate_ids: list[str] = []
+            seen_ids: set[str] = set()
 
+            def _add_candidate(oid: str) -> bool:
+                if oid not in seen_ids:
+                    if len(candidate_ids) >= effective_k:
+                        return False
+                    seen_ids.add(oid)
+                    candidate_ids.append(oid)
+                return True
+
+            # 3a. Exact ID / label / title lookup (indexed & cheap, no vector blob read)
+            if q_low:
+                exact_where = list(where_clauses)
+                exact_params = list(params)
+                if len(q_low) >= 2:
+                    exact_where.append("(lower(o.id) = ? OR lower(COALESCE(o.label, '')) = ? OR lower(o.title) LIKE ?)")
+                    exact_params.extend([q_low, q_low, f"%{q_low}%"])
+                else:
+                    exact_where.append("(lower(o.id) = ? OR lower(COALESCE(o.label, '')) = ?)")
+                    exact_params.extend([q_low, q_low])
+                exact_sql = (
+                    "SELECT o.id FROM objects o "
+                    "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
+                    "WHERE " + " AND ".join(exact_where) + " LIMIT 50"
+                )
+                for row in self._conn.execute(exact_sql, exact_params).fetchall():
+                    if not _add_candidate(row["id"]):
+                        break
+
+            # 3b. Merge FTS5 BM25, trigram, and formula-token recalls (highest lexical priority first)
+            lexical_ranked = sorted(
+                set(bm25_scores) | set(trigram_scores),
+                key=lambda oid: (-(max(bm25_scores.get(oid, 0.0), trigram_scores.get(oid, 0.0))), oid),
+            )
+            for oid in lexical_ranked:
+                if not _add_candidate(oid):
+                    break
+            for oid in formula_fts_ids:
+                if not _add_candidate(oid):
+                    break
+
+            # 3c. Short CJK (1-2 char) recall not indexed by trigram
+            if len(candidate_ids) < effective_k and q_norm:
+                short_cjk = [seg for seg in re.findall(r"[\u4e00-\u9fff]{1,2}", q_norm) if seg]
+                if short_cjk:
+                    cjk_where = list(where_clauses)
+                    cjk_params = list(params)
+                    cjk_where.append("(" + " OR ".join("o.normalized_text LIKE ?" for _ in short_cjk[:6]) + ")")
+                    cjk_params.extend([f"%{seg}%" for seg in short_cjk[:6]])
+                    cjk_sql = (
+                        "SELECT o.id FROM objects o "
+                        "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
+                        "WHERE " + " AND ".join(cjk_where) + " LIMIT ?"
+                    )
+                    remaining = effective_k - len(candidate_ids)
+                    for row in self._conn.execute(cjk_sql, [*cjk_params, remaining]).fetchall():
+                        if not _add_candidate(row["id"]):
+                            break
+
+            # 3d. Filtered or dense-embedder backfill when strict filters/synonyms narrow lexical hits
+            min_backfill_target = min(effective_k, max(limit * 4, 40))
+            if where_clauses and len(candidate_ids) < min_backfill_target:
+                bf_sql = (
+                    "SELECT o.id FROM objects o "
+                    "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
+                    "WHERE " + " AND ".join(where_clauses) + " LIMIT ?"
+                )
+                for row in self._conn.execute(bf_sql, [*params, min_backfill_target]).fetchall():
+                    if not _add_candidate(row["id"]):
+                        break
+            elif q_is_dense and len(candidate_ids) < max(limit, 10):
+                funnel_mode = "prefilter_dense_backfill"
+                bf_where = ["v.embedder = ?", *where_clauses]
+                bf_sql = (
+                    "SELECT o.id FROM objects o "
+                    "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
+                    "JOIN vectors v ON v.object_id=o.id "
+                    "WHERE " + " AND ".join(bf_where) + " LIMIT ?"
+                )
+                for row in self._conn.execute(bf_sql, [q_embedder, *params, effective_k]).fetchall():
+                    if not _add_candidate(row["id"]):
+                        break
+
+            candidate_rows = self._fetch_candidate_rows(candidate_ids, where_clauses, params)
+
+        # 4. Stage-2 reranking (exact assumption filters + vector & formula scoring only on shortlist)
         scored: list[tuple[float, dict[str, Any], sqlite3.Row]] = []
-        for row in self._conn.execute(sql, params).fetchall():
+        embedder_mismatch_count = 0
+        q_ftoks = set(query_formula_tokens)
+        for row in candidate_rows:
             row_domains = {d.lower() for d in json.loads(row["domains_json"])}
             if want_domains and not (want_domains & row_domains):
                 continue
@@ -675,12 +908,33 @@ class KnowledgeStore:
             oid = row["id"]
             b_score = bm25_scores.get(oid, 0.0)
             t_score = trigram_scores.get(oid, 0.0)
-            vec = json.loads(row["vector_json"]) if row["vector_json"] else {}
-            v_score = cosine_similarity(q_vec, vec)
+            vec = json.loads(row["vector_json"]) if row["vector_json"] else ({} if not q_is_dense else [])
+            row_embedder = row["embedder"] if "embedder" in row.keys() else SPARSE_EMBEDDER_NAME
+
+            v_score_raw: float | None
+            if row_embedder == q_embedder or (not q_is_dense and isinstance(vec, dict)):
+                v_score_raw = vector_cosine(q_vec, vec)
+            else:
+                v_score_raw = None
+
+            if v_score_raw is None:
+                embedder_mismatch_count += 1
+                if q_sparse_fallback is None:
+                    q_sparse_fallback = compute_sparse_vector(q_vec_text, formula_tokens=query_formula_tokens)
+                if isinstance(vec, dict):
+                    v_score = cosine_similarity(q_sparse_fallback, vec)
+                else:
+                    row_bilingual = expand_bilingual_terms(f"{row['title']} {row['normalized_text']}")
+                    row_sparse = compute_sparse_vector(
+                        f"{row['title']} {row['normalized_text']} {' '.join(row_bilingual)}",
+                        formula_tokens=json.loads(row["formula_tokens_json"]),
+                    )
+                    v_score = cosine_similarity(q_sparse_fallback, row_sparse)
+            else:
+                v_score = v_score_raw
 
             # Formula structure Jaccard/overlap score
             row_ftoks = set(json.loads(row["formula_tokens_json"]))
-            q_ftoks = set(query_formula_tokens)
             if q_ftoks and row_ftoks:
                 f_score = len(q_ftoks & row_ftoks) / max(1, len(q_ftoks))
             else:
@@ -746,6 +1000,14 @@ class KnowledgeStore:
                 hit["graph"] = self.graph(obj["id"], depth=1, direction="both")
             hits.append(hit)
 
+        retrieval_stats: dict[str, Any] = {
+            "funnel_mode": funnel_mode,
+            "total_active_objects": total_active,
+            "candidates_considered": len(candidate_rows),
+            "candidate_k": effective_k,
+            "embedder": q_embedder,
+            "embedder_mismatch_count": embedder_mismatch_count,
+        }
         return {
             "store_role": STORE_ROLE,
             "query": query,
@@ -757,6 +1019,7 @@ class KnowledgeStore:
                 "required_assumptions": sorted(req_preds),
                 "exclude_assumptions": sorted(exc_preds),
             },
+            "retrieval_stats": retrieval_stats,
             "total_hits": len(scored),
             "hits": hits,
             "warning": "External literature hits are unverified leads until source-checked and assumption-matched; proof_verdict is always null.",
@@ -942,11 +1205,19 @@ class KnowledgeStore:
         truncated = [d["doc_id"] for d in docs if d["truncated"]]
         version = int(self._conn.execute("SELECT value FROM kb_meta WHERE key='schema_version'").fetchone()[0])
         archived = self._conn.execute("SELECT COUNT(*) FROM archived_documents").fetchone()[0] if version > 1 else 0
+        embedder_rows = self._conn.execute(
+            "SELECT v.embedder, COUNT(*) AS c FROM vectors v "
+            "JOIN objects o ON o.id=v.object_id "
+            "JOIN documents d ON o.doc_id=d.doc_id AND o.revision=d.revision "
+            "GROUP BY v.embedder ORDER BY v.embedder"
+        ).fetchall()
         return {
             "store_role": STORE_ROLE,
             "schema_version": version,
             "archived_revisions_count": archived,
             "db_path": str(self.db_path),
+            "active_embedder": self.embedder.name,
+            "vector_embedders": {r["embedder"]: r["c"] for r in embedder_rows},
             "documents_count": len(docs),
             "pages_count": page_cnt,
             "objects_count": sum(r["c"] for r in type_rows),

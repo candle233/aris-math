@@ -41,6 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="ARIS-Math External Mathematical Knowledge Base & Theorem-Level Hybrid RAG CLI",
     )
     p.add_argument("--db", default=DEFAULT_DB, help=f"Path to external math KB SQLite DB (default: {DEFAULT_DB})")
+    p.add_argument("--embed-url", default=None, help="Optional OpenAI-compatible /v1/embeddings URL (or MATH_RAG_EMBED_URL)")
+    p.add_argument("--embed-model", default=None, help="Optional embedding model name (or MATH_RAG_EMBED_MODEL)")
     sub = p.add_subparsers(dest="command", required=True)
 
     sub.add_parser("init", help="Initialize an empty external math knowledge base")
@@ -75,6 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_srch.add_argument("--exclude", default=None, help="Comma-separated excluded predicates")
     p_srch.add_argument("--formula", default=None, help="Optional LaTeX/math formula to boost structural matches")
     p_srch.add_argument("--limit", type=int, default=10, help="Max results (default: 10)")
+    p_srch.add_argument("--candidate-k", type=int, default=300, help="Stage-1 candidate shortlist cap (0 = exhaustive, default: 300)")
     p_srch.add_argument("--graph", action="store_true", help="Attach 1-hop dependency graph per hit")
 
     p_get = sub.add_parser("get", help="Fetch full structured math object by ID")
@@ -102,6 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("stats", help="Show knowledge base document/object/truncation statistics")
     sub.add_parser("audit", help="Audit KB health (truncation, stale files, orphan proofs)")
+    sub.add_parser("reindex-vectors", help="Recompute stored vectors with the configured sparse or dense embedder")
     return p
 
 
@@ -123,7 +127,12 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     try:
-        with KnowledgeStore(args.db, read_only=read_only) as store:
+        with KnowledgeStore(
+            args.db,
+            embed_url=args.embed_url,
+            embed_model=args.embed_model,
+            read_only=read_only,
+        ) as store:
             if args.command == "init":
                 out = store.stats()
             elif args.command == "ingest":
@@ -149,6 +158,7 @@ def main(argv: list[str] | None = None) -> int:
                     formula=args.formula,
                     limit=args.limit,
                     include_graph=args.graph,
+                    candidate_k=args.candidate_k,
                 )
             elif args.command == "get":
                 out = store.get(args.object_id, include_source_page=args.include_page)
@@ -170,6 +180,8 @@ def main(argv: list[str] | None = None) -> int:
                 out = store.stats()
             elif args.command == "audit":
                 out = store.audit()
+            elif args.command == "reindex-vectors":
+                out = store.reindex_vectors()
             else:
                 parser.error(f"Unknown command: {args.command}")
                 return 2

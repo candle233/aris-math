@@ -137,6 +137,7 @@ TOOLS: list[dict[str, Any]] = [
                 "exclude_assumptions": {"type": "array", "items": {"type": "string"}},
                 "formula": {"type": "string"},
                 "limit": {"type": "integer"},
+                "candidate_k": {"type": "integer", "minimum": 0, "description": "Stage-1 pre-filter shortlist size (default 300; 0 for exhaustive scan)."},
                 "include_graph": {"type": "boolean"},
             },
             "required": ["query"],
@@ -265,6 +266,7 @@ def handle_tool_call(name: str, args: dict[str, Any], request_id: Any) -> dict[s
                     formula=args.get("formula"),
                     limit=int(args.get("limit", 10)),
                     include_graph=bool(args.get("include_graph", False)),
+                    candidate_k=int(args.get("candidate_k", 300)),
                 )
             elif name == "kb_get":
                 data = store.get(args["object_id"], include_source_page=bool(args.get("include_source_page", False)))
