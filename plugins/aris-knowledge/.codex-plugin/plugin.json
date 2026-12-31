@@ -1,0 +1,10 @@
+{
+  "name": "aris-knowledge",
+  "version": "0.1.0",
+  "description": "Shared external mathematical knowledge base and theorem-level hybrid RAG plugin for ARIS-Math (3 core skills: knowledge-ingest, knowledge-search, knowledge-verify).",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "ARIS Knowledge",
+    "shortDescription": "Theorem-level mathematical RAG, source verification, and assumption matching"
+  }
+}

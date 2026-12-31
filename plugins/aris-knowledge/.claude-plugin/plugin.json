@@ -1,0 +1,18 @@
+{
+  "name": "aris-knowledge",
+  "version": "0.1.0",
+  "description": "Shared external mathematical knowledge base and theorem-level hybrid RAG plugin for ARIS-Math (3 core skills: knowledge-ingest, knowledge-search, knowledge-verify).",
+  "author": {
+    "name": "ARIS-Math"
+  },
+  "license": "MIT",
+  "keywords": [
+    "mathematics",
+    "rag",
+    "theorems",
+    "latex",
+    "pdf",
+    "verification",
+    "aris-math"
+  ]
+}
