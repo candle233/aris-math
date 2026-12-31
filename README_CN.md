@@ -1,4 +1,6 @@
-# Auto-claude-code-research-in-sleep (ARIS ⚔️🌙)
+# ARIS Math (`candle233/aris-math` · `math` 分支 ⚔️🌙)
+
+> 📐 **[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 数学与理论研究定制版** —— 从上游精简移除 30 项非数学/工程类技能，收敛为 **58 个技能**（`--profile core` = **36** 项核心技能），并原生集成 **[`/lean4`](skills/lean4/SKILL.md)**（12 个 Lean 4 证明工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助命令、可选 `lean-lsp-mcp`）、**[`/sci-bot`](skills/sci-bot/SKILL.md)**（学术全文语义检索与期刊 PDF 读取）以及 **[`/agent-reach`](skills/agent-reach/SKILL.md)**（多平台技术内容与研讨会只读检索）。
 
 <p align="center">
   <a href="https://huggingface.co/papers/2605.03042">
@@ -85,16 +87,25 @@
 /research-implement-feature "给 decoder 加 KV-cache 复用" — base repo: https://github.com/org/project
 ```
 
-**✍️ 已有结果，直接写论文** —— 发布会式叙事 + 离线 HTML/CSS+SVG → 矢量 PDF 架构图（另有默认 `figurespec`、`codex-image2`、`gemini`、`mermaid`、`false`）：
+**✍️ 已有结果，直接写论文** —— 发布会式叙事 + 离线 HTML/CSS+SVG → 矢量 PDF 架构图（`math` 分支其余可用模式：`mermaid`、`false`）：
 
 ```text
 /paper-writing "NARRATIVE_REPORT.md" — illustration: html
 ```
 
-**🧮 数学证明攻坚** —— 多天有状态证明战役、记号/结构门、GPT Pro 交接包，可选 Lean 形式化：
+**🧮 数学证明与 Lean 4 形式化** —— 多天有状态证明战役（`/proof-orchestrator`）、跨模型命题对齐与公理审计（`/lean-formalize`），以及内置的 LSP 优先 Lean 4 证明引擎（`/lean4` + `agents/` 下 4 个证明子代理）：
 
 ```text
-/proof-orchestrator    # 或用 /lean-formalize 做 Lean 形式化验证
+/proof-orchestrator                     # 多天有状态证明战役与 GPT Pro 交接包
+/lean-formalize "theorem statement"     # A/B/C 命题对齐、装配与传递公理审计
+/lean4 "prove Foo.lean --commit=ask"    # draft / formalize / prove / autoprove / disprove / golf / review
+```
+
+**📚 深度学术全文与多平台检索** —— 期刊 PDF 全文语义搜索（`/sci-bot`）与研讨会 / 代码 / 技术社区只读检索（`/agent-reach`）：
+
+```text
+/sci-bot "optimal transport stochastic control"   # 学术全文语义检索、DOI PDF 检查与引用追踪
+/agent-reach "https://github.com/org/repo"        # GitHub / 学术报告视频 / 技术社区只读读取
 ```
 
 **📝 收到审稿意见** —— 三道安全门（不编造 / 不虚诺 / 全覆盖）→ `PASTE_READY.txt` + 详细草稿（参数说明见 [W4 指南](docs/WORKFLOWS_CN.md#workflow-4)）：
@@ -104,20 +115,20 @@
 # 需要纯文本换会重投？/resubmit-pipeline "paper/" — target-venue: iclr, review-corpus: reviews/
 ```
 
-**🎤 录用后准备展示** —— 讲稿、可编辑 PPTX、逐页视觉审（可选 `assurance: conference-ready`）与测量门控 HTML/CSS 海报：
+**🎤 录用后准备展示** —— 讲稿、可编辑 PPTX、逐页视觉审（可选 `assurance: conference-ready`）：
 
 ```text
 /paper-talk "paper/"
-/paper-poster-html "paper/"
+/paper-slides "paper/"
 ```
 
-> 功能实现、证明、Lean、演讲与海报属于可选安装项（不在 `--profile core` 内；`/resubmit-pipeline` 位于 `core`）。每个工作流也可单独使用——见[快速开始](#quick-start)与[工作流](#workflows)。
+> 功能实现、证明、Lean 4 与演讲属于可选安装项（不在 `--profile core` 内；`/resubmit-pipeline` 位于 `core`）。每个工作流也可单独使用——见[快速开始](#quick-start)与[工作流](#workflows)。
 
 <a id="whats-new"></a>
 
 ## 2. 📢 [更新日志 →](CHANGELOG_CN.md)
 
-> 🎆 **Happy 2027! ARIS 年终更新（2026-12-30）** —— 跑了一年自动科研，我们最大的体会是：**越来越厚重的 Harness 正是 Agent 时代的 Bitter Lesson**。这次更新 **0 新增顶层工作流、0 新增常驻 Agent、0 新增独立脚本**，反而把技能精简到 **85** 项（支持 `--profile core` 只装 **38** 项核心科研技能）：针对自动科研最常见的五种通病（抱死第一个想法、靠堆模块刷点、顺着审稿人无限加实验、排列组合式伪创新、把反常发现当失败滑过去）做了系统改进，让 ARIS 能慢慢记住**你自己的科研品味**，并升级了**发布会式论文叙事**与**离线 HTML/CSS+SVG → 矢量 PDF 科研画图**。[查看完整年终总结 →](CHANGELOG_CN.md#2026-12) ✨
+> 📐 **ARIS Math 分支更新（`math`）** —— 基于上游 ARIS 深度精简（85 → **58** 项技能，`--profile core` = **36** 项核心科研技能）：移除 30 项非数学/工程技能，新增 **`/sci-bot`** 与 **`/agent-reach`**（`dd23f0a`），并原生集成 **`/lean4`**（上游 [`lean4-skills`](https://github.com/cameronfreer/lean4-skills) v4.12.0，MIT），包含主线与 Codex 双镜像、4 个证明子代理（`axiom-eliminator`、`proof-golfer`、`proof-repair`、`sorry-filler-deep`）、便携式 `tools/lean4/{bin,lib}/` 运行时与可选 `uvx lean-lsp-mcp` 接入（`f10976a`）。上游底座更新（个人科研品味、发布会式论文叙事、离线 HTML/CSS+SVG → 矢量 PDF 画图）详见 [CHANGELOG_CN.md →](CHANGELOG_CN.md#2026-12) ✨
 
 更新复制安装的技能 · Claude Code `bash tools/smart_update.sh --apply` · Codex `bash tools/smart_update_codex.sh --apply`
 
@@ -127,43 +138,50 @@
 ## 3. 🚀 快速开始
 
 ```bash
-# 1. 安装 skills —— 项目级 symlink（--profile core = 38 项核心技能；免 clone 插件安装见 §9.2）
-git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git
-bash Auto-claude-code-research-in-sleep/tools/install_aris.sh ~/your-project
-# Codex mirror 项目级受管安装：bash Auto-claude-code-research-in-sleep/tools/install_aris_codex.sh ~/your-codex-project
+# 1. 克隆 math 分支并安装 skills（--profile core = 36 项核心技能；--all = 全部 58 项；插件安装见 §9.2）
+git clone -b math https://github.com/candle233/aris-math.git ~/aris_repo
+bash ~/aris_repo/tools/install_aris.sh ~/your-project
+# 或直接按分组安装数学/Lean 4 + 文献检索 + 自动审稿闭环：
+bash ~/aris_repo/tools/install_aris.sh ~/your-project --groups theory,lit-search,review-loop
+# Codex mirror 项目级受管安装：bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project
 
 # 2. 注册 Codex 审稿人 MCP（一次性）—— 完成后重启 Claude Code
 npm install -g @openai/codex && codex login
-claude mcp add codex -s user -- python3 "$(pwd)/Auto-claude-code-research-in-sleep/mcp-servers/codex-exec/server.py"
+claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"
+# 可选：注册 Lean 4 LSP MCP 并验证内置 tools/lean4 运行时
+claude mcp add lean4_lsp -s user -- uvx lean-lsp-mcp
+bash "$HOME/aris_repo/tools/lean4/bin/lean4-skills-preflight" --aris
 # 验证：`claude mcp list` 需显示  codex: python3 …/codex-exec/server.py - ✔ Connected
 
 # 3. 在 Claude Code 中运行（在你的项目目录内启动；追加 `— key: value` 即可覆盖默认值）
 cd ~/your-project && claude
 > /research-wiki init                                   # 一次性：开启条件记忆与个人科研品味（Research Taste）
-> /idea-discovery "离散扩散语言模型的 factorized gap"    # W1：调研 → 选题 → pilot → 计划
-> /experiment-bridge                                    # W1.5：实现 → 审查 → 冒烟 → 部署
-> /auto-review-loop "你的论文主题"                       # W2：审稿 → 修复 → 再审，过夜完成
+> /idea-discovery "随机最优控制中的对偶理论"              # W1：调研 → 选题 → pilot → 计划
+> /proof-orchestrator                                   # W7：多天有状态数学证明战役与验证
+> /lean-formalize "theorem statement"                   # A/B/C 形式化命题对齐与传递公理审计
+> /lean4 "prove MyTheorem.lean --commit=ask"            # LSP 优先 sorry 补全、反例证伪、重构与化简
+> /sci-bot "martingale optimal transport"               # 学术全文语义检索与期刊 PDF 读取
 > /paper-writing "NARRATIVE_REPORT.md" — illustration: html  # W3：发布会叙事 PDF + 离线 HTML/SVG 矢量图
 > /rebuttal "paper/ + reviews" — venue: ICML            # W4：安全有据的 rebuttal
-> /research-pipeline "你的研究方向" — base repo: https://github.com/org/project  # 基于已有代码库跑全流程
 ```
 
 - **内联参数覆盖（`— key: value`，`AUTO_PROCEED` 默认在同一轮继续）：** [16 个参数与示例 →](docs/CUSTOMIZATION_CN.md#inline-overrides)
-- **更多工作流与输入模板：** [W5 重投 / W6 演讲 / W7 证明 / 元优化 →](#workflows) · [`templates/`](templates/)
+- **更多工作流与输入模板：** [W5 重投 / W6 演讲 / W7 证明与 Lean 4 / 元优化 →](#workflows) · [`templates/`](templates/)
 - **可选 CLI reviewer 与写作桥接：** `antigravity`、`grok`、`claude-code`（[backend 契约](skills/shared-references/reviewer-backends.md)）· 独立 [`cursor-exec`](mcp-servers/cursor-exec/README.md) · 完整 MCP 表 → [SETUP_GUIDE_CN.md](SETUP_GUIDE_CN.md#32-注册-mcp-服务可选)
-- **可选搜索源与进阶配置：** DeepXiv / Exa / Keenable / WebRouter / Firecrawl · 插件 · 历史迁移 · `strictMode` → [SETUP_GUIDE_CN.md](SETUP_GUIDE_CN.md#advanced-install) · [安装概览](#setup) · [无 Claude/OpenAI API？](#alternative-model-combinations)
+- **可选搜索与检索源：** Sci-Bot / Agent-Reach / DeepXiv / Exa / Keenable / WebRouter / Firecrawl · 插件 · 历史迁移 · `strictMode` → [SETUP_GUIDE_CN.md](SETUP_GUIDE_CN.md#advanced-install) · [安装概览](#setup) · [无 Claude/OpenAI API？](#alternative-model-combinations)
 
 <a id="features"></a>
 
 ## 4. ✨ 功能亮点
 
-ARIS 现有 **58+ 个 skill**，覆盖文献调研、选题构思、实验执行、跨模型审计、论文写作、演讲与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
+ARIS 现有 **58+ 个 skill**，聚焦数学、理论与通用科研工作流，覆盖文献调研、定理证明与 Lean 4 形式化、选题构思、实验执行、跨模型审计、论文写作、演讲与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
 
 - 📊 **58 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
+- 🧮 **完整数学与 Lean 4 形式化栈** — `/formula-derivation`、`/proof-writer`、`/proof-checker`、`/proof-orchestrator`、`/lean-formalize`（A/B/C 跨模型命题对齐与传递公理审计）以及内置 `/lean4`（12 个 Lean 4 工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助脚本、可选 `lean-lsp-mcp`）。
+- 📚 **学术全文与多平台检索** — `/sci-bot`（期刊语义搜索、批量 DOI PDF 可用性检查、PDF 全文阅读）、`/agent-reach`、`/arxiv`、`/openalex`、`/semantic-scholar`、`/deepxiv`，配合 **[Research Wiki](#-research-wiki--persistent-research-memory)** 条件记忆（区分 `negative` 与 `mixed` 及重试时机）与个人科研品味。
 - 🤖 **跨模型对抗审** — 快速执行搭配独立审稿人（默认 Codex GPT-6-Astra；可选 `— reviewer: oracle-pro` → **GPT-5.5 Pro**），配合 DBLP/CrossRef 反幻觉引用核查。
 - 🧪 **方向判断与算力漏斗** — M0 基础检查 → M1 公平对照（明确 `GO` 才自主扩到 M2），鼓励 `Baseline + X` 减法创新，证据否定预测时触发补证 / 换向 / 停止。
-- 📚 **[Research Wiki](#-research-wiki--persistent-research-memory)** — 可选零依赖长期记忆，区分 `negative` 与 `mixed` 条件证据及重试时机，并在研究简报中沉淀个人科研品味。
-- 🛑 **人在回路与灵活生态** — `AUTO_PROCEED` 控制选择检查点；**11 条替代模型路线**（其中部分路线无需 Claude 或 OpenAI API）；可选 [飞书 / Lark](docs/integrations/FEISHU_CN.md)、[Zotero](docs/integrations/ZOTERO_CN.md)、[Obsidian](docs/integrations/OBSIDIAN_CN.md) 与 [GPU / Vast.ai](docs/GPU_SETUP_CN.md) 未配置时零影响。
+- 🛑 **人在回路与灵活生态** — `AUTO_PROCEED` 控制选择检查点；**11 条替代模型路线**（其中部分路线无需 Claude 或 OpenAI API）；可选 [Zotero](docs/integrations/ZOTERO_CN.md)、[Obsidian](docs/integrations/OBSIDIAN_CN.md) 与 [GPU / Vast.ai](docs/GPU_SETUP_CN.md) 未配置时零影响。
 
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
@@ -218,8 +236,8 @@ W3  论文写作  /paper-writing
 独立工作流
     W4  投稿后收到外审意见 -> /rebuttal
     W5  原稿 + 原审稿意见 + 目标会议 -> /resubmit-pipeline（仅改文本）
-    W6  会议报告 -> /paper-talk  |  海报 -> /paper-poster-html
-    W7  数学证明 -> /proof-orchestrator -> 按需 /lean-formalize
+    W6  会议报告 -> /paper-talk  |  幻灯片 -> /paper-slides
+    W7  数学证明与 Lean 4 -> /proof-orchestrator -> /lean-formalize <-> /lean4
     WM  /meta-optimize -> 人工调用 /meta-apply <id> -> 重新审查补丁
 
 跨阶段上下文（可选）
@@ -236,12 +254,12 @@ W3  论文写作  /paper-writing
 | **仅方案精炼与实验计划** | `/research-refine-pipeline` | 冻结问题锚点 + 减法精炼 → claim-driven VoI 实验计划 | [W1](docs/WORKFLOWS_CN.md#workflow-1) |
 | **W1.5 实验桥接** | `/experiment-bridge` | Base Repo 优先实现 → 跨模型审码 → M0 Sanity → M1 冒烟（明确 `GO`）→ M2 GPU 队列 | [W1.5](docs/WORKFLOWS_CN.md#workflow-1-5) |
 | **W2 自动科研循环** | `/auto-review-loop "topic"` | 仅当 `score ≥ 6` 且 `ready/almost` 正向停止（`medium`/`hard`/`nightmare`；trace 索引记忆） | [W2](docs/WORKFLOWS_CN.md#workflow-2) |
-| **W3 论文写作** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-Evidence 矩阵 → Okabe-Ito/Type-42 图 + `figurespec`/`html` 矢量图 → 发布会叙事 PDF + 2 轮润色 | [W3](docs/WORKFLOWS_CN.md#workflow-3) |
+| **W3 论文写作** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-Evidence 矩阵 → Okabe-Ito/Type-42 图 + `html`/`mermaid` 矢量图 → 发布会叙事 PDF + 2 轮润色 | [W3](docs/WORKFLOWS_CN.md#workflow-3) |
 | **W4 审稿回复** | `/rebuttal "paper/ + reviews"` | 三道安全门 + 压测（Claude 最多 5 轮；Codex 1 轮）→ 按 `VENUE_MODE` 输出 | [W4](docs/WORKFLOWS_CN.md#workflow-4) |
 | **W5 跨会重投** | `/resubmit-pipeline` | 纯文本跨会移植：零新实验、冻结 bib、物理隔离、5 层匿名、`/kill-argument` | [W5 指南](docs/RESUBMIT_AND_TALK_CN.md) |
 | **W6 会议演讲** | `/paper-talk "paper/"` | 提纲 → Beamer/PPTX + 讲稿 → `/slides-polish` → 可选 `assurance: conference-ready` | [W6 指南](docs/RESUBMIT_AND_TALK_CN.md) |
-| **W7 定理攻坚** | `/proof-orchestrator` | 多日有状态证明战役 · 记号/结构门 · GPT Pro 交接包 · 可选 `/lean-formalize` | [W7](docs/WORKFLOWS_CN.md#workflow-7) |
-| **功能实现 / 专利** | `/research-implement-feature` · `/patent-pipeline` | 假设台账逐级实现 · CN/US/EP 专利全流程 | [目录](docs/SKILLS_CATALOG.md) |
+| **W7 定理与 Lean 4** | `/proof-orchestrator` · `/lean-formalize` · `/lean4` | 多日有状态证明战役 · A/B/C 命题对齐与公理审计 · LSP 优先 Lean 4 证明/证伪/化简 + 4 个子代理 | [W7](docs/WORKFLOWS_CN.md#workflow-7) |
+| **功能实现** | `/research-implement-feature` | 假设台账逐级实现，由独立模型读原始 diff 复核 | [目录](docs/SKILLS_CATALOG.md) |
 
 > 实战博客：[Claude Code 两月 NeurIPS 指北](http://xhslink.com/o/7IvAJQ41IBA) · [开源 | 睡觉 Claude 自动跑实验改文](http://xhslink.com/o/5cBMTDigNXz) · ICLR 内容 4→7/10、格式 5→8.5/10 润色实录 → [W3 润色循环](docs/WORKFLOWS_CN.md#auto-paper-improvement-loop)。
 
@@ -329,24 +347,25 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 > 🙌 ARIS 的许多工作流都凝聚了社区贡献——一部分已融入主线工作流（W1、W3、W6 与 Codex 镜像），其余作为独立技能、宿主适配或外部项目提供。展开下方表格查看详情与各技能 `SKILL.md` 用法。
 
 <details>
-<summary><b>🎉 社区贡献 — Skills 与宿主适配（14 项）</b> — 点击展开</summary>
+<summary><b>🎉 数学、理论与社区精选 Skills（`math` 分支 13 项精选）</b> — 点击展开</summary>
+
+> 上游非数学领域技能（`grant-proposal`、`comm-lit-review`、`dse-loop`、`idea-discovery-robot`、`writing-systems-papers`、`paper-illustration`、`patent-pipeline`、`paper-poster-html` 等）已在 `math` 分支精简移除，以保持技能目录聚焦。
 
 | 名称 | 领域 | 描述 | Codex MCP？ |
 |------|------|------|-----------|
+| 📐 [`lean4`](skills/lean4/SKILL.md) | Lean 4 / 形式化数学 | 一体化 Lean 4 证明引擎（`draft`、`formalize`、`autoformalize`、`prove`、`autoprove`、`disprove`、`review`、`refactor`、`golf`、`checkpoint`、`learn`、`diagnose`）+ 4 个证明子代理（`agents/`）+ 21 个便携命令（`tools/lean4/bin/`），内置自 [`lean4-skills`](https://github.com/cameronfreer/lean4-skills)（MIT） | 可选（`lean-lsp-mcp`） |
+| 🔍 [`lean-formalize`](skills/lean-formalize/SKILL.md) | Lean 4 / 审计 | ARIS 研究级形式化、续写、A/B/C 跨模型命题对齐、传递公理核查与交接 | 是 |
+| 🧩 [`proof-orchestrator`](skills/proof-orchestrator/SKILL.md) | 数学理论 | 多天有状态证明编排、记号/结构门控与人工 GPT Pro 交接包 | 否 |
+| 📐 [`proof-writer`](skills/proof-writer/SKILL.md) | 数学 / ML 理论 | 严格定理/引理证明撰写——可行性分类、依赖图谱、诚实卡点报告 | 否 |
+| 🔢 [`formula-derivation`](skills/formula-derivation/SKILL.md) | 数学 / 理论 | 科研公式推导、假设梳理、连贯推导链与 LaTeX 排版 | 否 |
+| 📄 [`sci-bot`](skills/sci-bot/SKILL.md) | 文献 / 全文 | 基于 Sci-Bot MCP 的学术期刊语义搜索、批量 DOI PDF 可用性核查、PDF 全文阅读与引用追踪 | Sci-Bot MCP |
+| 🌐 [`agent-reach`](skills/agent-reach/SKILL.md) | 多平台检索 | GitHub、YouTube/B站学术报告、X、Reddit、雪球、V2EX 与网页兜底只读检索 | Agent-Reach |
 | 🔬 [`research-refine`](skills/research-refine/SKILL.md) | 通用 | 把模糊 idea 精炼成问题锚点明确、可实现的方法方案（已通过 `/research-refine-pipeline` 融入 W1） | 是 |
 | 🧪 [`experiment-plan`](skills/experiment-plan/SKILL.md) | 通用 | claim-driven 实验路线图，含 ablation、预算和执行顺序 | 否 |
 | 🧭 [`research-refine-pipeline`](skills/research-refine-pipeline/SKILL.md) | 通用 | 一条龙：`/research-refine` → `/experiment-plan` | 是 |
-| 📝 [`grant-proposal`](skills/grant-proposal/SKILL.md) | 通用 | 基金申请书（科研費/NSF/国自然/ERC/DFG/SNSF/ARC/NWO） | 是 |
 | 🎤 [`paper-slides`](skills/paper-slides/SKILL.md) | 通用 | 会议演讲幻灯片（beamer → PDF + PPTX），含完整演讲稿、speaker notes、Q&A 预案 | 是 |
-| 📐 [`proof-writer`](skills/proof-writer/SKILL.md) | ML 理论 | 严格定理/引理证明撰写——可行性分类、依赖图谱 | 否 |
-| 📡 [`comm-lit-review`](skills/comm-lit-review/SKILL.md) | 通信 / 无线 | 通信领域文献检索——IEEE/ACM 优先、venue 分层、PHY/MAC/NTN 分类 | 否 |
-| 🏗️ [`dse-loop`](skills/dse-loop/SKILL.md) | 体系结构 / EDA | 自动设计空间探索——迭代调参（gem5、Yosys 等） | 否 |
-| 🤖 [`idea-discovery-robot`](skills/idea-discovery-robot/SKILL.md) | 机器人 / 具身智能 | 工作流 1 适配版——按 embodiment、sim2real、安全约束筛选 idea | 是 |
-| 📐 [`mermaid-diagram`](skills/mermaid-diagram/SKILL.md) | 通用 | Mermaid 图表（20+ 种类型）——`paper-illustration` 的免费替代，无需 API key | 否 |
-| 🔢 [`formula-derivation`](skills/formula-derivation/SKILL.md) | 通用 | 科研公式推导、核验与 LaTeX 排版 | 否 |
-| 🖥️ [`writing-systems-papers`](skills/writing-systems-papers/SKILL.md) | 系统 | 10–12 页系统会议论文（OSDI/SOSP/ASPLOS/NSDI/EuroSys）段落级写作蓝图 | 是 |
-| 🎨 [`paper-illustration`](skills/paper-illustration/SKILL.md) | 通用 | AI 生成架构图（Gemini），基于 [PaperBanana](https://github.com/dwzhu-pku/PaperBanana)，集成到工作流 3 | 否 |
-| 🤖 [`skills-codex`](skills/skills-codex/) | 通用 | 主线科研技能的 Codex CLI 同步包（含 `result-to-claim`、`rebuttal`、`ablation-planner`）+ `shared-references/` 支持目录 | — |
+| 📐 [`mermaid-diagram`](skills/mermaid-diagram/SKILL.md) | 通用 | Mermaid 图表（20+ 种类型）——无需 API key 的免费矢量示意图 | 否 |
+| 🤖 [`skills-codex`](skills/skills-codex/) | 通用 | 全部 58 项主线科研技能的 Codex CLI 同步包（含 `lean4`、`sci-bot`、`agent-reach`、`result-to-claim`、`rebuttal`）+ `shared-references/` 支持目录 | — |
 
 </details>
 
@@ -371,7 +390,7 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 | 📚 [paper-to-course](https://github.com/KaguraTart/paper-to-course) | 教育 | 论文转交互式课程——PDF/LaTeX 论文自动转为六模块 HTML 课程，含公式拆解、文献时间线、测验、术语提示。单文件打包，无需服务器 |
 | 🔎 [deep-research-skills](https://github.com/Weizhena/deep-research-skills) | 通用 / Web 搜索 | 模块化 web 搜索策略包——按源拆分独立模块：Stack Overflow / GitHub Issues 错误串调试 / 中文技术社区（CSDN / 掘金 / 知乎 / V2EX / 腾讯阿里云社区）/ 通用 Web（Reddit / HN / Dev.to / Medium）。补 ARIS [`/research-lit`](skills/research-lit/SKILL.md) 以学术源为主的栈，给**非学术**场景（调试、版本兼容追踪、中文技术检索）提供查询策略。by [@Weizhena](https://github.com/Weizhena) |
 | ❄️ [paper-snowball-no-s2](https://github.com/yangchenghan2515/paper-snowball-no-s2) | 文献 / 引文滚雪球 | 给几篇种子论文或一个研究问题，帮你找出相关论文并排好优先级，不依赖 Semantic Scholar API：用 OpenAlex 沿引文扩一层，本地 SPECTER2 排序，再由 Claude 读摘要打分。目前只支持 macOS，需要免费的 OpenAlex key。Apache-2.0，by [@yangchenghan2515](https://github.com/yangchenghan2515) |
-| 🖼️ [posterly](https://github.com/Chenruishuo/posterly) | 通用 / 海报 | 把学术会议海报做成**单个 HTML/CSS 文件 → 可印刷 PDF**（headless Chromium，无需 LaTeX）。一个 Claude Code skill——其门控机制现已成为 ARIS 默认 `/paper-poster-html` 的核心。by [@Chenruishuo](https://github.com/Chenruishuo) |
+| 🖼️ [posterly](https://github.com/Chenruishuo/posterly) | 通用 / 海报 | 把学术会议海报做成**单个 HTML/CSS 文件 → 可印刷 PDF**（headless Chromium，无需 LaTeX）。驱动上游 ARIS 的海报技能（`math` 分支已精简移除）。by [@Chenruishuo](https://github.com/Chenruishuo) |
 | 🛰️ [Claude Fleet](https://github.com/tianyilt/claude-fleet) | 看板 / DevEx | 本地**只读**看板，同时盯住一堆并行的 Claude Code / Codex 窗口——triage（干活 / 等你 / 跑完）、一键 Focus、~50ms 全文搜 transcript、skill/memory 用量分析。by [@tianyilt](https://github.com/tianyilt) |
 
 </details>
@@ -394,6 +413,7 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 
 - **[Claude Code](https://docs.anthropic.com/en/docs/claude-code)**（或 [Codex CLI](skills/skills-codex/) / 其他适配宿主）。
 - **Codex 审稿人 MCP**（review 类 skill 需要）：`npm install -g @openai/codex && codex login`，再执行 `claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"`（重启 Claude Code）。
+- **Lean 4 / Lake + 可选 Lean LSP MCP**（`/lean4` 与 `/lean-formalize` 需要）：通过 `elan` 安装本地 `lean`/`lake` 工具链；可选注册 `claude mcp add lean4_lsp -s user -- uvx lean-lsp-mcp` 并运行 `bash "$HOME/aris_repo/tools/lean4/bin/lean4-skills-preflight" --aris`（未装 LSP MCP 时自动优雅降级为 `scripts_only`）。
 - **LaTeX + Poppler**（仅工作流 3 需要）：`latexmk` 与 `pdfinfo`/`pdffonts`（macOS/Linux/Windows 命令见 [SETUP_GUIDE_CN.md §1.3](SETUP_GUIDE_CN.md#13-latex-环境可选)）。
 
 <a id="install-skills"></a>
@@ -404,12 +424,12 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 ### 9.2 安装 Skills
 
 ```bash
-git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git ~/aris_repo
+git clone -b math https://github.com/candle233/aris-math.git ~/aris_repo
 cd ~/your-paper-project
 
 # Claude Code（扁平逐项 symlink，manifest 追踪）
 bash ~/aris_repo/tools/install_aris.sh --profile core                 # 36 项核心科研技能
-bash ~/aris_repo/tools/install_aris.sh --groups paper-core,lit-search # 或按组 / --skills NAME / --exclude NAME 选择
+bash ~/aris_repo/tools/install_aris.sh --groups theory,lit-search     # 数学/Lean 4 + 文献检索（或按 --skills / --exclude 选择）
 bash ~/aris_repo/tools/install_aris.sh --all                          # 全部 58 项（TTY 无参数打开勾选菜单）
 
 # Codex mirror 项目级受管安装 · Windows PowerShell
@@ -487,7 +507,7 @@ continue under AUTO_PROCEED without asking for confirmation.
 
 ## 12. 💬 交流群
 
-**欢迎贡献领域专用 skill！** 核心 skills 覆盖通用科研工作流，但每个领域都有自己的工具和范式。欢迎提交 PR 为你的领域添加新 skill——EDA、生物信息学、机器人、HPC 等等。只需添加一个 `skills/your-skill/SKILL.md` 并开 PR 即可。参考 [`dse-loop`](skills/dse-loop/SKILL.md) 作为示例。
+**欢迎贡献领域专用 skill！** 核心 skills 覆盖通用科研与数学工作流，但每个领域都有自己的工具和范式。欢迎提交 PR 为你的领域添加新 skill——优化理论、数理金融、形式化验证等等。只需添加一个 `skills/your-skill/SKILL.md` 并开 PR 即可。参考 [`proof-writer`](skills/proof-writer/SKILL.md) 或 [`lean4`](skills/lean4/SKILL.md) 作为示例。
 
 欢迎加入微信群，交流 Claude Code + AI 科研工作流：
 
@@ -530,7 +550,7 @@ continue under AUTO_PROCEED without asking for confirmation.
 
 **灵感来自** — 🧪 [AI Scientist](https://github.com/SakanaAI/AI-Scientist)（Sakana）· 📖 [AutoResearch](https://github.com/karpathy/autoresearch)（Karpathy）· 🔭 [FARS](https://analemma.ai/blog/introducing-fars/)（Analemma）· 🎨 [PaperBanana](https://github.com/dwzhu-pku/PaperBanana)（PKU）。
 
-**核心基础设施** — [Claude Code](https://docs.anthropic.com/en/docs/claude-code)（执行层骨干）· [Codex CLI](https://github.com/openai/codex)（通过 MCP 实现跨模型审稿）。
+**核心基础设施** — [Claude Code](https://docs.anthropic.com/en/docs/claude-code)（执行层骨干）· [Codex CLI](https://github.com/openai/codex)（通过 MCP 实现跨模型审稿）· **[lean4-skills](https://github.com/cameronfreer/lean4-skills)** by [Cameron Freer](https://github.com/cameronfreer)（MIT，内置为 `/lean4`、`agents/` 与 `tools/lean4/`）。
 
 **集成** — **Zotero**（[指南](docs/integrations/ZOTERO_CN.md)）：[zotero-mcp](https://github.com/54yyyu/zotero-mcp)、[Zotero](https://www.zotero.org/)。**Obsidian**（[指南](docs/integrations/OBSIDIAN_CN.md)）：[mcpvault](https://github.com/bitbonsai/mcpvault)、[obsidian-skills](https://github.com/kepano/obsidian-skills)（Obsidian CEO [Steph Ango](https://github.com/kepano) 维护）。**飞书/Lark**（[指南](docs/integrations/FEISHU_CN.md)）：[feishu-claude-code](https://github.com/joewongjc/feishu-claude-code)、[clawdbot-feishu](https://github.com/m1heng/clawdbot-feishu)、[cc-connect](https://github.com/chenhg5/cc-connect)、[lark-openapi-mcp](https://github.com/larksuite/lark-openapi-mcp)。
 

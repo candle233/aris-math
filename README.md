@@ -1,4 +1,6 @@
-# Auto-claude-code-research-in-sleep (ARIS ⚔️🌙)
+# ARIS Math (`candle233/aris-math` · `math` branch ⚔️🌙)
+
+> 📐 **Math & Theory Research Edition of [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)** — Streamlined to **58 skills** (`--profile core` = **36** essentials) by pruning 30 non-math/engineering skills from upstream and natively integrating **[`/lean4`](skills/lean4/SKILL.md)** (12 Lean 4 proof workflows, 4 proof subagents under `agents/`, 21 portable helper wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`), **[`/sci-bot`](skills/sci-bot/SKILL.md)** (semantic full-text journal search & PDF extraction), and **[`/agent-reach`](skills/agent-reach/SKILL.md)** (multi-platform technical & seminar retrieval).
 
 <p align="center">
   <a href="https://huggingface.co/papers/2605.03042">
@@ -85,16 +87,25 @@
 /research-implement-feature "add KV-cache reuse to the decoder" — base repo: https://github.com/org/project
 ```
 
-**✍️ Already have results? Write the paper** — Launch Mindset draft + offline HTML/CSS+SVG → vector PDF figures (other modes: `figurespec` default, `codex-image2`, `gemini`, `mermaid`, `false`):
+**✍️ Already have results? Write the paper** — Launch Mindset draft + offline HTML/CSS+SVG → vector PDF figures (other available modes on `math`: `mermaid`, `false`):
 
 ```text
 /paper-writing "NARRATIVE_REPORT.md" — illustration: html
 ```
 
-**🧮 Multi-day math proof campaign** — stateful proof runs, notation/structure gates, GPT Pro handoff, and optional Lean formalization:
+**🧮 Math proofs & Lean 4 formalization** — stateful proof runs (`/proof-orchestrator`), cross-family statement alignment & axiom audits (`/lean-formalize`), and the bundled LSP-first Lean 4 proving engine (`/lean4` + 4 proof subagents under `agents/`):
 
 ```text
-/proof-orchestrator    # or /lean-formalize for formal Lean obligations
+/proof-orchestrator                     # multi-day stateful proof campaign & GPT Pro handoff
+/lean-formalize "theorem statement"     # A/B/C statement alignment, assembly & axiom audit
+/lean4 "prove Foo.lean --commit=ask"    # draft / formalize / prove / autoprove / disprove / golf / review
+```
+
+**📚 Deep academic & multi-platform retrieval** — journal PDF full-text search (`/sci-bot`) plus seminar/code/community reading (`/agent-reach`):
+
+```text
+/sci-bot "optimal transport stochastic control"   # semantic full-text search, DOI PDF check & citations
+/agent-reach "https://github.com/org/repo"        # read-only GitHub / seminar / technical retrieval
 ```
 
 **📝 Reviews just dropped** — three safety gates (no fabrication, no overpromise, full coverage) → `PASTE_READY.txt` + extended draft (parameters → [W4 Guide](docs/WORKFLOWS.md#workflow-4)):
@@ -104,20 +115,20 @@
 # Text-only venue port? /resubmit-pipeline "paper/" — target-venue: iclr, review-corpus: reviews/
 ```
 
-**🎤 Accepted! Prepare the presentation** — slides, editable PPTX, speaker notes, per-page polish (optional `assurance: conference-ready`), plus measurement-gated HTML/CSS poster:
+**🎤 Accepted! Prepare the presentation** — slides, editable PPTX, speaker notes, and per-page polish (optional `assurance: conference-ready`):
 
 ```text
 /paper-talk "paper/"
-/paper-poster-html "paper/"
+/paper-slides "paper/"
 ```
 
-> Feature building, proofs, Lean, talks, and posters are optional installs (not included in `--profile core`; `/resubmit-pipeline` is in `core`). Every workflow runs standalone too — see [Quick Start](#quick-start) and [Workflows](#workflows).
+> Feature building, proofs, Lean 4, and talks are optional installs (not included in `--profile core`; `/resubmit-pipeline` is in `core`). Every workflow runs standalone too — see [Quick Start](#quick-start) and [Workflows](#workflows).
 
 <a id="whats-new"></a>
 
 ## 2. 📢 [Changelog →](CHANGELOG.md)
 
-> 🎆 **Happy 2027! ARIS Year-End Update (2026-12-30)** — After a year of running autonomous research, our clearest lesson is that **an ever-heavier harness is the Bitter Lesson of the agent era**. With **zero new top-level workflows, zero persistent agents, and zero new standalone scripts**, this update trims the catalog to **85** skills (with an optional **`--profile core`** of **38** essentials), addresses five recurring pitfalls of auto-research (locking onto the first idea, stacking modules instead of simplifying, running low-value extra experiments, combinatorial novelty, and missing valuable anomalies), lets ARIS gradually learn **your personal research taste**, and upgrades **Launch Mindset writing** alongside **offline HTML/CSS+SVG → vector PDF figures**. [Read the full year-end note →](CHANGELOG.md#2026-12) ✨
+> 📐 **ARIS Math Branch Updates (`math`)** — Curated from upstream ARIS (85 → **58** skills, `--profile core` = **36** core research skills): pruned 30 non-math/engineering skills, integrated **`/sci-bot`** & **`/agent-reach`** (`dd23f0a`), and natively bundled **`/lean4`** (upstream `lean4-skills` v4.12.0, MIT) with dual mainline/Codex mirrors, 4 proof subagents (`axiom-eliminator`, `proof-golfer`, `proof-repair`, `sorry-filler-deep`), portable `tools/lean4/{bin,lib}/` runtime, and optional `uvx lean-lsp-mcp` setup (`f10976a`). Upstream year-end highlights (Research Taste, Launch Mindset writing, offline HTML/SVG vector figures) are preserved → [Read the changelog](CHANGELOG.md#2026-12).
 
 Update copied skills · Claude Code `bash tools/smart_update.sh --apply` · Codex `bash tools/smart_update_codex.sh --apply`
 
@@ -127,43 +138,50 @@ Update copied skills · Claude Code `bash tools/smart_update.sh --apply` · Code
 ## 3. 🚀 Quick Start
 
 ```bash
-# 1. Install skills — project-local symlinks (--profile core = 38 core skills; no-clone plugins: see Setup §9.2)
-git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git
-bash Auto-claude-code-research-in-sleep/tools/install_aris.sh ~/your-project
-# Codex mirror managed project install: bash Auto-claude-code-research-in-sleep/tools/install_aris_codex.sh ~/your-codex-project
+# 1. Clone the math branch & install skills (--profile core = 36 core skills; --all = all 58 skills; plugins: see §9.2)
+git clone -b math https://github.com/candle233/aris-math.git ~/aris_repo
+bash ~/aris_repo/tools/install_aris.sh ~/your-project
+# Or install the theory & Lean 4 group directly:
+bash ~/aris_repo/tools/install_aris.sh ~/your-project --groups theory,lit-search,review-loop
+# Codex mirror managed project install: bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project
 
 # 2. Register the Codex reviewer MCP (one-time) — restart Claude Code afterwards
 npm install -g @openai/codex && codex login
-claude mcp add codex -s user -- python3 "$(pwd)/Auto-claude-code-research-in-sleep/mcp-servers/codex-exec/server.py"
+claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"
+# Optional: register Lean 4 LSP MCP & verify bundled tools/lean4 runtime
+claude mcp add lean4_lsp -s user -- uvx lean-lsp-mcp
+bash "$HOME/aris_repo/tools/lean4/bin/lean4-skills-preflight" --aris
 # Verify: `claude mcp list` must show  codex: python3 …/codex-exec/server.py - ✔ Connected
 
 # 3. Run in Claude Code (inside your project directory; append `— key: value` to override defaults)
 cd ~/your-project && claude
 > /research-wiki init                                         # one-time: conditional memory & Personal Research Taste
-> /idea-discovery "factorized gap in discrete diffusion LMs"  # W1: survey → ideas → pilot → plan
-> /experiment-bridge                                          # W1.5: implement → review → smoke → GPU
-> /auto-review-loop "your paper topic"                        # W2: review → fix → re-review overnight
+> /idea-discovery "stochastic optimal control duality"        # W1: survey → ideas → pilot → plan
+> /proof-orchestrator                                         # W7: stateful proof campaign & verification
+> /lean-formalize "theorem statement"                         # A/B/C formalization alignment & axiom audit
+> /lean4 "prove MyTheorem.lean --commit=ask"                  # LSP-first sorry filling, disprove, refactor & golf
+> /sci-bot "martingale optimal transport"                     # semantic full-text journal & PDF retrieval
 > /paper-writing "NARRATIVE_REPORT.md" — illustration: html   # W3: Launch Mindset PDF + offline HTML/SVG figures
 > /rebuttal "paper/ + reviews" — venue: ICML                  # W4: safe, grounded rebuttal
-> /research-pipeline "your topic" — base repo: https://github.com/org/project  # Full pipeline on an existing repo
 ```
 
 - **Inline overrides (`— key: value`, `AUTO_PROCEED` continues in the same turn by default):** [16 parameters & examples →](docs/CUSTOMIZATION.md#inline-overrides)
-- **More workflows & input templates:** [W5 Resubmit / W6 Talk / W7 Proof / Meta-Optimize →](#workflows) · [`templates/`](templates/)
+- **More workflows & input templates:** [W5 Resubmit / W6 Talk / W7 Proof & Lean 4 / Meta-Optimize →](#workflows) · [`templates/`](templates/)
 - **Optional CLI reviewers & worker bridges:** `antigravity`, `grok`, `claude-code` ([backend contract](skills/shared-references/reviewer-backends.md)) · standalone [`cursor-exec`](mcp-servers/cursor-exec/README.md) · full MCP table → [SETUP_GUIDE.md](SETUP_GUIDE.md#32-register-mcp-servers-optional)
-- **Optional search sources & advanced setup:** DeepXiv / Exa / Keenable / WebRouter / Firecrawl · plugins · migrations · `strictMode` → [SETUP_GUIDE.md](SETUP_GUIDE.md#advanced-install) · [Setup summary](#setup) · [No Claude/OpenAI API?](#alternative-model-combinations)
+- **Optional search & retrieval sources:** Sci-Bot / Agent-Reach / DeepXiv / Exa / Keenable / WebRouter / Firecrawl · plugins · migrations · `strictMode` → [SETUP_GUIDE.md](SETUP_GUIDE.md#advanced-install) · [Setup summary](#setup) · [No Claude/OpenAI API?](#alternative-model-combinations)
 
 <a id="features"></a>
 
 ## 4. ✨ Features
 
-ARIS ships **58+ skills** spanning literature review, ideation, experiments, cross-model auditing, paper writing, talks, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
+ARIS ships **58+ skills** focused on mathematics, theory, and general research workflows — spanning literature review, formal proofs & Lean 4, ideation, experiments, cross-model auditing, paper writing, talks, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
 
 - 📊 **58 composable skills** — run standalone or chain via `/research-pipeline` (default `AUTO_WRITE=false`, stops at `NARRATIVE_REPORT.md`; add `auto_write: true, venue: ...` for W3).
+- 🧮 **Full math & Lean 4 formalization stack** — `/formula-derivation`, `/proof-writer`, `/proof-checker`, `/proof-orchestrator`, `/lean-formalize` (A/B/C cross-family alignment & axiom audits), and bundled `/lean4` (12 Lean 4 workflows, 4 proof subagents under `agents/`, 21 portable helper wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`).
+- 📚 **Academic full-text & multi-platform retrieval** — `/sci-bot` (semantic journal search, batch DOI PDF check, full-text PDF reading), `/agent-reach`, `/arxiv`, `/openalex`, `/semantic-scholar`, `/deepxiv`, plus **[Research Wiki](#-research-wiki--persistent-research-memory)** conditional memory (`negative` vs `mixed` + retry rules) and Personal Research Taste.
 - 🤖 **Cross-model adversarial review** — fast executor paired with an independent reviewer (Codex GPT-6-Astra by default; optional `— reviewer: oracle-pro` → **GPT-5.5 Pro**), plus DBLP/CrossRef anti-hallucination citations.
 - 🧪 **Direction Check & compute funnel** — M0 sanity → M1 fair comparison (`GO` required before autonomous M2), `Baseline + X` subtraction wins, and pivot/supplement/stop checkpoints when evidence contradicts an idea.
-- 📚 **[Research Wiki](#-research-wiki--persistent-research-memory)** — optional zero-dependency memory tracking conditional evidence (`negative` vs `mixed` + retry rules) and personal research taste in your research brief.
-- 🛑 **Human-in-the-loop & flexible ecosystem** — `AUTO_PROCEED` controls selection checkpoints; **11 alternative model routes**, including options that require neither Claude nor OpenAI APIs; optional [Feishu/Lark](docs/integrations/FEISHU.md), [Zotero](docs/integrations/ZOTERO.md), [Obsidian](docs/integrations/OBSIDIAN.md), and [GPU / Vast.ai](docs/GPU_SETUP.md) integrations stay silent when unconfigured.
+- 🛑 **Human-in-the-loop & flexible ecosystem** — `AUTO_PROCEED` controls selection checkpoints; **11 alternative model routes**, including options that require neither Claude nor OpenAI APIs; optional [Zotero](docs/integrations/ZOTERO.md), [Obsidian](docs/integrations/OBSIDIAN.md), and [GPU / Vast.ai](docs/GPU_SETUP.md) integrations stay silent when unconfigured.
 
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
@@ -218,8 +236,8 @@ W3  Paper Writing  /paper-writing
 Independent workflows
     W4  External reviews after submission -> /rebuttal
     W5  Paper + prior reviews + new venue -> /resubmit-pipeline (text only)
-    W6  Conference talk -> /paper-talk  |  Poster -> /paper-poster-html
-    W7  Proofs -> /proof-orchestrator -> optional /lean-formalize
+    W6  Conference talk -> /paper-talk  |  Slides -> /paper-slides
+    W7  Proofs & Lean 4 -> /proof-orchestrator -> /lean-formalize <-> /lean4
     WM  /meta-optimize -> human invokes /meta-apply <id> -> fresh review
 
 Shared context (optional)
@@ -236,12 +254,12 @@ Shared context (optional)
 | **Method & plan only** | `/research-refine-pipeline` | Problem anchor + minimal subtraction refinement → claim-driven VoI plan | [W1](docs/WORKFLOWS.md#workflow-1) |
 | **W1.5 Experiment bridge** | `/experiment-bridge` | Base-repo-first code → cross-model review → M0 Sanity → M1 Smoke (explicit `GO`) → M2 GPUs | [W1.5](docs/WORKFLOWS.md#workflow-1-5) |
 | **W2 Auto review loop** | `/auto-review-loop "topic"` | Stops positively only when `score ≥ 6` AND `ready/almost` (`medium`/`hard`/`nightmare`; trace-indexed memory) | [W2](docs/WORKFLOWS.md#workflow-2) |
-| **W3 Paper writing** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-evidence matrix → Okabe-Ito/Type-42 plots + `figurespec`/`html` vectors → Launch Mindset PDF + 2 polish rounds | [W3](docs/WORKFLOWS.md#workflow-3) |
+| **W3 Paper writing** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-evidence matrix → Okabe-Ito/Type-42 plots + `html`/`mermaid` vectors → Launch Mindset PDF + 2 polish rounds | [W3](docs/WORKFLOWS.md#workflow-3) |
 | **W4 Rebuttal** | `/rebuttal "paper/ + reviews"` | 3 safety gates + stress test (Claude up to 5 rounds; Codex 1) → `VENUE_MODE` outputs | [W4](docs/WORKFLOWS.md#workflow-4) |
 | **W5 Resubmit** | `/resubmit-pipeline` | Text-only venue port: no new experiments, frozen bib, physical isolation, 5-layer anonymity, `/kill-argument` | [W5 Guide](docs/RESUBMIT_AND_TALK.md) |
 | **W6 Conference talk** | `/paper-talk "paper/"` | Outline → Beamer/PPTX + notes → `/slides-polish` → optional `assurance: conference-ready` | [W6 Guide](docs/RESUBMIT_AND_TALK.md) |
-| **W7 Proof campaign** | `/proof-orchestrator` | Multi-day stateful proof runs · notation/structure gates · GPT Pro handoff · optional `/lean-formalize` | [W7](docs/WORKFLOWS.md#workflow-7) |
-| **Feature / Patent** | `/research-implement-feature` · `/patent-pipeline` | Assumption-ledger incremental build · CN/US/EP patent drafting pipeline | [Catalog](docs/SKILLS_CATALOG.md) |
+| **W7 Proof & Lean 4** | `/proof-orchestrator` · `/lean-formalize` · `/lean4` | Multi-day stateful proof runs · A/B/C statement alignment & axiom audits · LSP-first Lean 4 proving/disprove/golf + 4 subagents | [W7](docs/WORKFLOWS.md#workflow-7) |
+| **Feature implementation** | `/research-implement-feature` | Assumption-ledger incremental build verified by an independent reviewer | [Catalog](docs/SKILLS_CATALOG.md) |
 
 > Field notes: [Claude Code 两月 NeurIPS 指北](http://xhslink.com/o/7IvAJQ41IBA) · [开源 | 睡觉 Claude 自动跑实验改文](http://xhslink.com/o/5cBMTDigNXz) · ICLR content 4→7/10 & format 5→8.5/10 benchmark → [W3 Improvement Loop](docs/WORKFLOWS.md#auto-paper-improvement-loop).
 
@@ -329,24 +347,25 @@ Domain-specific skills and external projects contributed by the community. PRs w
 > 🙌 Many ARIS workflows are powered by community contributions — some are now integrated into standard workflows (W1, W3, W6, and the Codex mirror), while others are standalone skills, host adaptations, or independent projects. Explore the tables below and check each skill's `SKILL.md` for usage.
 
 <details>
-<summary><b>🎉 Community Contributions — Skills & Adaptations (14)</b> — click to expand</summary>
+<summary><b>🎉 Bundled Math, Theory & Community Skills (13 highlights on `math` branch)</b> — click to expand</summary>
+
+> Non-math domain skills from upstream (`grant-proposal`, `comm-lit-review`, `dse-loop`, `idea-discovery-robot`, `writing-systems-papers`, `paper-illustration`, `patent-pipeline`, `paper-poster-html`) were pruned on the `math` branch to keep the skill list focused.
 
 | Name | Domain | Description | Codex MCP? |
 |------|--------|-------------|-----------|
+| 📐 [`lean4`](skills/lean4/SKILL.md) | Lean 4 / Formal Math | Unified Lean 4 proving engine (`draft`, `formalize`, `autoformalize`, `prove`, `autoprove`, `disprove`, `review`, `refactor`, `golf`, `checkpoint`, `learn`, `diagnose`) + 4 proof subagents (`agents/`) + 21 wrappers (`tools/lean4/bin/`). Bundled from [`lean4-skills`](https://github.com/cameronfreer/lean4-skills) (MIT) | Optional (`lean-lsp-mcp`) |
+| 🔍 [`lean-formalize`](skills/lean-formalize/SKILL.md) | Lean 4 / Audits | ARIS research-level formalization, continuation, A/B/C cross-family statement alignment, transitive-axiom audit, and handoff | Yes |
+| 🧩 [`proof-orchestrator`](skills/proof-orchestrator/SKILL.md) | Math Theory | Stateful multi-day proof orchestration, notation/structure gates, and manual GPT Pro handoff | No |
+| 📐 [`proof-writer`](skills/proof-writer/SKILL.md) | Math / ML Theory | Rigorous theorem/lemma proof drafting — feasibility triage, dependency maps, honest blockage reports | No |
+| 🔢 [`formula-derivation`](skills/formula-derivation/SKILL.md) | Math / Theory | Research formula development — assumption organization, coherent derivation chains, and LaTeX formatting | No |
+| 📄 [`sci-bot`](skills/sci-bot/SKILL.md) | Literature / Full-Text | Semantic academic journal search, batch DOI PDF availability check, full-text PDF reading, and citations via Sci-Bot MCP | Sci-Bot MCP |
+| 🌐 [`agent-reach`](skills/agent-reach/SKILL.md) | Multi-Platform Search | Read-only retrieval across GitHub, YouTube/Bilibili seminars, X, Reddit, Xueqiu, V2EX, and web fallback | Agent-Reach |
 | 🔬 [`research-refine`](skills/research-refine/SKILL.md) | General | Turn a vague idea into a problem-anchored, implementation-oriented method proposal. Integrated into Workflow 1 via `/research-refine-pipeline` | Yes |
 | 🧪 [`experiment-plan`](skills/experiment-plan/SKILL.md) | General | Turn a refined proposal into a claim-driven experiment roadmap with ablations, budgets, and run order | No |
 | 🧭 [`research-refine-pipeline`](skills/research-refine-pipeline/SKILL.md) | General | One-shot chain: `/research-refine` → `/experiment-plan` for method refinement plus experiment planning | Yes |
-| 📝 [`grant-proposal`](skills/grant-proposal/SKILL.md) | General | Grant proposal drafting (KAKENHI/NSF/NSFC/ERC/DFG/SNSF/ARC/NWO). Chains `/research-lit` → `/novelty-check` → `/research-review` → `/paper-illustration` | Yes |
-| 🎤 [`paper-slides`](skills/paper-slides/SKILL.md) | General | Conference talk slides (beamer → PDF + PPTX) with speaker notes, full talk script + Q&A prep. Auto slide count from talk type | Yes |
-| 📐 [`proof-writer`](skills/proof-writer/SKILL.md) | ML Theory | Rigorous theorem/lemma proof drafting — feasibility triage, dependency maps, honest blockage reports | No |
-| 📡 [`comm-lit-review`](skills/comm-lit-review/SKILL.md) | Communications / Wireless | Domain-specific literature review — IEEE/ACM/ScienceDirect priority, venue tiering, PHY/MAC/transport/NTN taxonomy | No |
-| 🏗️ [`dse-loop`](skills/dse-loop/SKILL.md) | Architecture / EDA | Autonomous design space exploration — iteratively run, analyze, and tune parameters (gem5, Yosys, etc.) | No |
-| 🤖 [`idea-discovery-robot`](skills/idea-discovery-robot/SKILL.md) | Robotics / Embodied AI | Workflow 1 adaptation — grounds idea discovery in embodiment, benchmark, sim2real path, and real-robot safety constraints | Yes |
-| 📐 [`mermaid-diagram`](skills/mermaid-diagram/SKILL.md) | General | Mermaid diagrams (20+ types) — free alternative to `paper-illustration`, no API key needed | No |
-| 🔢 [`formula-derivation`](skills/formula-derivation/SKILL.md) | General | Research formula development — derivation, verification, and LaTeX formatting | No |
-| 🖥️ [`writing-systems-papers`](skills/writing-systems-papers/SKILL.md) | Systems | Paragraph-level blueprint for 10-12 page systems papers (OSDI/SOSP/ASPLOS/NSDI/EuroSys) — page allocation, writing patterns, self-check | Yes |
-| 🎨 [`paper-illustration`](skills/paper-illustration/SKILL.md) | General | AI-generated architecture diagrams via Gemini, built on [PaperBanana](https://github.com/dwzhu-pku/PaperBanana). Integrated into Workflow 3 | No |
-| 🤖 [`skills-codex`](skills/skills-codex/) | General | Codex CLI sync pack mirroring the main research skills (incl. `result-to-claim`, `rebuttal`, `ablation-planner`) + the `shared-references/` support dir | — |
+| 🎤 [`paper-slides`](skills/paper-slides/SKILL.md) | General | Conference talk slides (beamer → PDF + PPTX) with speaker notes, full talk script + Q&A prep | Yes |
+| 📐 [`mermaid-diagram`](skills/mermaid-diagram/SKILL.md) | General | Mermaid diagrams (20+ types) — free vector diagrams with no API key needed | No |
+| 🤖 [`skills-codex`](skills/skills-codex/) | General | Codex CLI sync pack mirroring all 58 mainline skills (including `lean4`, `sci-bot`, `agent-reach`, `result-to-claim`, `rebuttal`) + `shared-references/` | — |
 
 </details>
 
@@ -371,7 +390,7 @@ Domain-specific skills and external projects contributed by the community. PRs w
 | 🤖 [MiniMax-AI/cli](https://github.com/MiniMax-AI/cli) | General | Official MiniMax CLI — text, image, video, speech, and music generation + web search. `skill/SKILL.md` follows the agentskills.io standard. Drop-in companion for the Alt B (MiniMax reviewer) setup |
 | 🔎 [deep-research-skills](https://github.com/Weizhena/deep-research-skills) | General / Web Search | Modular web-search strategy bundle — per-source playbooks for Stack Overflow, GitHub Issues / error-string debugging, Chinese tech communities (CSDN / 掘金 / 知乎 / V2EX / Tencent + Aliyun cloud forums), and general web (Reddit / HN / Dev.to / Medium). Complements ARIS's academic-paper-focused [`/research-lit`](skills/research-lit/SKILL.md) stack with **non-academic** sources useful for debugging, version-compat tracking, and Chinese-language tech search. By [@Weizhena](https://github.com/Weizhena) |
 | ❄️ [paper-snowball-no-s2](https://github.com/yangchenghan2515/paper-snowball-no-s2) | Literature / Citation snowballing | Turns a few seed papers (or a research question) into a scored reading list without the Semantic Scholar API: one citation hop via OpenAlex, local SPECTER2 ranking, and abstract scoring by Claude. macOS only for now; needs a free OpenAlex key. Apache-2.0, by [@yangchenghan2515](https://github.com/yangchenghan2515) |
-| 🖼️ [posterly](https://github.com/Chenruishuo/posterly) | General / Posters | Academic conference posters as a single **HTML/CSS file → print-ready PDF** via headless Chromium (no LaTeX). A Claude Code skill — its gate machinery now powers ARIS’s default `/paper-poster-html`. By [@Chenruishuo](https://github.com/Chenruishuo) |
+| 🖼️ [posterly](https://github.com/Chenruishuo/posterly) | General / Posters | Academic conference posters as a single **HTML/CSS file → print-ready PDF** via headless Chromium (no LaTeX). Powers upstream ARIS's poster skill (pruned on `math`). By [@Chenruishuo](https://github.com/Chenruishuo) |
 | 🛰️ [Claude Fleet](https://github.com/tianyilt/claude-fleet) | Dashboard / DevEx | Local **read-only** dashboard for many concurrent Claude Code / Codex windows — triage (working / waiting-on-you / done), one-click Focus, ~50ms full-text search across transcripts, skill/memory analytics. By [@tianyilt](https://github.com/tianyilt) |
 
 </details>
@@ -394,6 +413,7 @@ Domain-specific skills and external projects contributed by the community. PRs w
 
 - **[Claude Code](https://docs.anthropic.com/en/docs/claude-code)** (or [Codex CLI](skills/skills-codex/) / other adapted agents).
 - **Codex reviewer MCP** (for review skills): `npm install -g @openai/codex && codex login`, then `claude mcp add codex -s user -- python3 "$HOME/aris_repo/mcp-servers/codex-exec/server.py"` (restart Claude Code).
+- **Lean 4 / Lake + optional Lean LSP MCP** (for `/lean4` & `/lean-formalize`): local `lean`/`lake` toolchain via `elan`; optionally register `claude mcp add lean4_lsp -s user -- uvx lean-lsp-mcp` and run `bash "$HOME/aris_repo/tools/lean4/bin/lean4-skills-preflight" --aris` (degrades gracefully to `scripts_only` without LSP MCP).
 - **LaTeX + Poppler** (Workflow 3 only): `latexmk` + `pdfinfo`/`pdffonts` (macOS/Linux/Windows commands → [SETUP_GUIDE.md §1.3](SETUP_GUIDE.md#13-latex-environment-optional)).
 
 <a id="install-skills"></a>
@@ -404,12 +424,12 @@ Domain-specific skills and external projects contributed by the community. PRs w
 ### 9.2 Install Skills
 
 ```bash
-git clone https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep.git ~/aris_repo
+git clone -b math https://github.com/candle233/aris-math.git ~/aris_repo
 cd ~/your-paper-project
 
 # Claude Code (flat per-skill symlinks, manifest-tracked)
 bash ~/aris_repo/tools/install_aris.sh --profile core                 # 36 core research skills
-bash ~/aris_repo/tools/install_aris.sh --groups paper-core,lit-search # or pick by group / --skills NAME / --exclude NAME
+bash ~/aris_repo/tools/install_aris.sh --groups theory,lit-search     # math/Lean 4 + literature search
 bash ~/aris_repo/tools/install_aris.sh --all                          # all 58 skills (bare TTY opens checkbox picker)
 
 # Codex mirror managed project install · Windows PowerShell
@@ -489,7 +509,7 @@ No Claude / OpenAI API? Swap in other providers — same cross-model architectur
 
 ## 12. 💬 Community
 
-**Domain-specific skills welcome!** The core skills cover general research workflows, but every field has its own tools and patterns. We welcome PRs that add new skills for your domain — EDA, bioinformatics, robotics, HPC, or anything else. Just add a `skills/your-skill/SKILL.md` and open a PR. See [`dse-loop`](skills/dse-loop/SKILL.md) for an example.
+**Domain-specific skills welcome!** The core skills cover general research and mathematical workflows, and every field has its own tools and patterns. We welcome PRs that add new skills for your domain — optimization, mathematical finance, formal verification, or anything else. Just add a `skills/your-skill/SKILL.md` and open a PR. See [`proof-writer`](skills/proof-writer/SKILL.md) or [`lean4`](skills/lean4/SKILL.md) for examples.
 
 Join the WeChat group for discussion on Claude Code + AI-driven research workflows:
 
@@ -532,7 +552,7 @@ If you use ARIS in your research, please cite:
 
 **Inspired by** — 🧪 [AI Scientist](https://github.com/SakanaAI/AI-Scientist) (Sakana) · 📖 [AutoResearch](https://github.com/karpathy/autoresearch) (Karpathy) · 🔭 [FARS](https://analemma.ai/blog/introducing-fars/) (Analemma) · 🎨 [PaperBanana](https://github.com/dwzhu-pku/PaperBanana) (PKU).
 
-**Core infra** — [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (execution backbone) · [Codex CLI](https://github.com/openai/codex) (cross-model review via MCP).
+**Core infra** — [Claude Code](https://docs.anthropic.com/en/docs/claude-code) (execution backbone) · [Codex CLI](https://github.com/openai/codex) (cross-model review via MCP) · **[lean4-skills](https://github.com/cameronfreer/lean4-skills)** by [Cameron Freer](https://github.com/cameronfreer) (MIT, bundled into `/lean4`, `agents/`, and `tools/lean4/`).
 
 **Integrations** — **Zotero** ([guide](docs/integrations/ZOTERO.md)): [zotero-mcp](https://github.com/54yyyu/zotero-mcp), [Zotero](https://www.zotero.org/). **Obsidian** ([guide](docs/integrations/OBSIDIAN.md)): [mcpvault](https://github.com/bitbonsai/mcpvault), [obsidian-skills](https://github.com/kepano/obsidian-skills) (by Obsidian CEO [Steph Ango](https://github.com/kepano)). **Feishu/Lark** ([guide](docs/integrations/FEISHU.md)): [feishu-claude-code](https://github.com/joewongjc/feishu-claude-code), [clawdbot-feishu](https://github.com/m1heng/clawdbot-feishu), [cc-connect](https://github.com/chenhg5/cc-connect), [lark-openapi-mcp](https://github.com/larksuite/lark-openapi-mcp).
 
