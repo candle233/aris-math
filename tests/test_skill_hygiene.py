@@ -149,7 +149,7 @@ def test_pruning_cli_and_meta_optimize_mirror_wiring() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     data = json.loads(proc.stdout)
-    assert data["skills_scanned"] == 58
+    assert data["skills_scanned"] == 59
     assert data["unused_check_status"] == "insufficient_sessions"
 
     main_meta = (REPO_ROOT / "skills" / "meta-optimize" / "SKILL.md").read_text(encoding="utf-8")

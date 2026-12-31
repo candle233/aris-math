@@ -1,6 +1,6 @@
 # ARIS Math (`candle233/aris-math` · `math` branch ⚔️🌙)
 
-> 📐 **Math & Theory Research Edition of [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)** — Streamlined to **58 skills** (`--profile core` = **36** essentials) by pruning 30 non-math/engineering skills from upstream and natively integrating **[`/lean4`](skills/lean4/SKILL.md)** (12 Lean 4 proof workflows, 4 proof subagents under `agents/`, 21 portable helper wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`), **[`/sci-bot`](skills/sci-bot/SKILL.md)** (semantic full-text journal search & PDF extraction), and **[`/agent-reach`](skills/agent-reach/SKILL.md)** (multi-platform technical & seminar retrieval).
+> 📐 **Math & Theory Research Edition of [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)** — Streamlined to **59 skills** (`--profile core` = **36** essentials) by pruning 30 non-math/engineering skills from upstream and natively integrating **[`/aris-analysis`](skills/aris-analysis/SKILL.md)** (real analysis, measure theory, functional analysis, counterexample scaling & proof auditing), **[`/lean4`](skills/lean4/SKILL.md)** (12 Lean 4 proof workflows, 4 proof subagents under `agents/`, 21 portable helper wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`), **[`/sci-bot`](skills/sci-bot/SKILL.md)** (semantic full-text journal search & PDF extraction), and **[`/agent-reach`](skills/agent-reach/SKILL.md)** (multi-platform technical & seminar retrieval).
 
 <p align="center">
   <a href="https://huggingface.co/papers/2605.03042">
@@ -128,7 +128,7 @@
 
 ## 2. 📢 [Changelog →](CHANGELOG.md)
 
-> 📐 **ARIS Math Branch Updates (`math`)** — Curated from upstream ARIS (85 → **58** skills, `--profile core` = **36** core research skills): pruned 30 non-math/engineering skills, integrated **`/sci-bot`** & **`/agent-reach`** (`dd23f0a`), and natively bundled **`/lean4`** (upstream `lean4-skills` v4.12.0, MIT) with dual mainline/Codex mirrors, 4 proof subagents (`axiom-eliminator`, `proof-golfer`, `proof-repair`, `sorry-filler-deep`), portable `tools/lean4/{bin,lib}/` runtime, and optional `uvx lean-lsp-mcp` setup (`f10976a`). Upstream year-end highlights (Research Taste, Launch Mindset writing, offline HTML/SVG vector figures) are preserved → [Read the changelog](CHANGELOG.md#2026-12).
+> 📐 **ARIS Math Branch Updates (`math`)** — Curated from upstream ARIS (85 → **59** skills, `--profile core` = **36** core research skills): pruned 30 non-math/engineering skills, integrated **`/sci-bot`** & **`/agent-reach`** (`dd23f0a`), natively bundled **`/lean4`** (upstream `lean4-skills` v4.12.0, MIT) with dual mainline/Codex mirrors, 4 proof subagents (`axiom-eliminator`, `proof-golfer`, `proof-repair`, `sorry-filler-deep`), portable `tools/lean4/{bin,lib}/` runtime, and optional `uvx lean-lsp-mcp` setup (`f10976a`), and added **`/aris-analysis`** (real analysis, measure theory, functional analysis, counterexample scaling & proof auditing). Upstream year-end highlights (Research Taste, Launch Mindset writing, offline HTML/SVG vector figures) are preserved → [Read the changelog](CHANGELOG.md#2026-12).
 
 Update copied skills · Claude Code `bash tools/smart_update.sh --apply` · Codex `bash tools/smart_update_codex.sh --apply`
 
@@ -138,7 +138,7 @@ Update copied skills · Claude Code `bash tools/smart_update.sh --apply` · Code
 ## 3. 🚀 Quick Start
 
 ```bash
-# 1. Clone the math branch & install skills (--profile core = 36 core skills; --all = all 58 skills; plugins: see §9.2)
+# 1. Clone the math branch & install skills (--profile core = 36 core skills; --all = all 59 skills; plugins: see §9.2)
 git clone -b math https://github.com/candle233/aris-math.git ~/aris_repo
 bash ~/aris_repo/tools/install_aris.sh ~/your-project
 # Or install the theory & Lean 4 group directly:
@@ -174,10 +174,10 @@ cd ~/your-project && claude
 
 ## 4. ✨ Features
 
-ARIS ships **58+ skills** focused on mathematics, theory, and general research workflows — spanning literature review, formal proofs & Lean 4, ideation, experiments, cross-model auditing, paper writing, talks, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
+ARIS ships **59+ skills** focused on mathematics, theory, and general research workflows — spanning literature review, formal proofs & Lean 4, ideation, experiments, cross-model auditing, paper writing, talks, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
 
-- 📊 **58 composable skills** — run standalone or chain via `/research-pipeline` (default `AUTO_WRITE=false`, stops at `NARRATIVE_REPORT.md`; add `auto_write: true, venue: ...` for W3).
-- 🧮 **Full math & Lean 4 formalization stack** — `/formula-derivation`, `/proof-writer`, `/proof-checker`, `/proof-orchestrator`, `/lean-formalize` (A/B/C cross-family alignment & axiom audits), and bundled `/lean4` (12 Lean 4 workflows, 4 proof subagents under `agents/`, 21 portable helper wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`).
+- 📊 **59 composable skills** — run standalone or chain via `/research-pipeline` (default `AUTO_WRITE=false`, stops at `NARRATIVE_REPORT.md`; add `auto_write: true, venue: ...` for W3).
+- 🧮 **Full math & Lean 4 formalization stack** — `/aris-analysis` (real analysis, measure theory, functional analysis, counterexample scaling & proof auditing), `/formula-derivation`, `/proof-writer`, `/proof-checker`, `/proof-orchestrator`, `/lean-formalize` (A/B/C cross-family alignment & axiom audits), and bundled `/lean4` (12 Lean 4 workflows, 4 proof subagents under `agents/`, 21 portable helper wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`).
 - 📚 **Academic full-text & multi-platform retrieval** — `/sci-bot` (semantic journal search, batch DOI PDF check, full-text PDF reading), `/agent-reach`, `/arxiv`, `/openalex`, `/semantic-scholar`, `/deepxiv`, plus **[Research Wiki](#-research-wiki--persistent-research-memory)** conditional memory (`negative` vs `mixed` + retry rules) and Personal Research Taste.
 - 🤖 **Cross-model adversarial review** — fast executor paired with an independent reviewer (Codex GPT-6-Astra by default; optional `— reviewer: oracle-pro` → **GPT-5.5 Pro**), plus DBLP/CrossRef anti-hallucination citations.
 - 🧪 **Direction Check & compute funnel** — M0 sanity → M1 fair comparison (`GO` required before autonomous M2), `Baseline + X` subtraction wins, and pivot/supplement/stop checkpoints when evidence contradicts an idea.
@@ -186,7 +186,7 @@ ARIS ships **58+ skills** focused on mathematics, theory, and general research w
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
 
-→ **[Browse all 58 skills by category (`docs/SKILLS_CATALOG.md`) →](docs/SKILLS_CATALOG.md)** · **[See workflow diagram →](#workflows)** · **[See a real overnight run →](#score-progression)**
+→ **[Browse all 59 skills by category (`docs/SKILLS_CATALOG.md`) →](docs/SKILLS_CATALOG.md)** · **[See workflow diagram →](#workflows)** · **[See a real overnight run →](#score-progression)**
 
 ---
 
@@ -365,7 +365,7 @@ Domain-specific skills and external projects contributed by the community. PRs w
 | 🧭 [`research-refine-pipeline`](skills/research-refine-pipeline/SKILL.md) | General | One-shot chain: `/research-refine` → `/experiment-plan` for method refinement plus experiment planning | Yes |
 | 🎤 [`paper-slides`](skills/paper-slides/SKILL.md) | General | Conference talk slides (beamer → PDF + PPTX) with speaker notes, full talk script + Q&A prep | Yes |
 | 📐 [`mermaid-diagram`](skills/mermaid-diagram/SKILL.md) | General | Mermaid diagrams (20+ types) — free vector diagrams with no API key needed | No |
-| 🤖 [`skills-codex`](skills/skills-codex/) | General | Codex CLI sync pack mirroring all 58 mainline skills (including `lean4`, `sci-bot`, `agent-reach`, `result-to-claim`, `rebuttal`) + `shared-references/` | — |
+| 🤖 [`skills-codex`](skills/skills-codex/) | General | Codex CLI sync pack mirroring all 59 mainline skills (including `aris-analysis`, `lean4`, `sci-bot`, `agent-reach`, `result-to-claim`, `rebuttal`) + `shared-references/` | — |
 
 </details>
 
@@ -430,7 +430,7 @@ cd ~/your-paper-project
 # Claude Code (flat per-skill symlinks, manifest-tracked)
 bash ~/aris_repo/tools/install_aris.sh --profile core                 # 36 core research skills
 bash ~/aris_repo/tools/install_aris.sh --groups theory,lit-search     # math/Lean 4 + literature search
-bash ~/aris_repo/tools/install_aris.sh --all                          # all 58 skills (bare TTY opens checkbox picker)
+bash ~/aris_repo/tools/install_aris.sh --all                          # all 59 skills (bare TTY opens checkbox picker)
 
 # Codex mirror managed project install · Windows PowerShell
 bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project

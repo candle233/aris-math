@@ -1,0 +1,13 @@
+interface:
+  display_name: ARIS 数学分析与证明审计
+  short_description: 研究实分析、测度论与泛函分析问题，构造反例并逐步核查证明
+  default_prompt: 请用 $aris-analysis 审计这条命题，给出证明或反例，并区分原命题与修正命题。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

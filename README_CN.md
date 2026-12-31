@@ -1,6 +1,6 @@
 # ARIS Math (`candle233/aris-math` · `math` 分支 ⚔️🌙)
 
-> 📐 **[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 数学与理论研究定制版** —— 从上游精简移除 30 项非数学/工程类技能，收敛为 **58 个技能**（`--profile core` = **36** 项核心技能），并原生集成 **[`/lean4`](skills/lean4/SKILL.md)**（12 个 Lean 4 证明工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助命令、可选 `lean-lsp-mcp`）、**[`/sci-bot`](skills/sci-bot/SKILL.md)**（学术全文语义检索与期刊 PDF 读取）以及 **[`/agent-reach`](skills/agent-reach/SKILL.md)**（多平台技术内容与研讨会只读检索）。
+> 📐 **[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 数学与理论研究定制版** —— 从上游精简移除 30 项非数学/工程类技能，收敛为 **59 个技能**（`--profile core` = **36** 项核心技能），并原生集成 **[`/aris-analysis`](skills/aris-analysis/SKILL.md)**（实分析/测度论/泛函分析定理证明、反例构造与证明审计）、**[`/lean4`](skills/lean4/SKILL.md)**（12 个 Lean 4 证明工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助命令、可选 `lean-lsp-mcp`）、**[`/sci-bot`](skills/sci-bot/SKILL.md)**（学术全文语义检索与期刊 PDF 读取）以及 **[`/agent-reach`](skills/agent-reach/SKILL.md)**（多平台技术内容与研讨会只读检索）。
 
 <p align="center">
   <a href="https://huggingface.co/papers/2605.03042">
@@ -128,7 +128,7 @@
 
 ## 2. 📢 [更新日志 →](CHANGELOG_CN.md)
 
-> 📐 **ARIS Math 分支更新（`math`）** —— 基于上游 ARIS 深度精简（85 → **58** 项技能，`--profile core` = **36** 项核心科研技能）：移除 30 项非数学/工程技能，新增 **`/sci-bot`** 与 **`/agent-reach`**（`dd23f0a`），并原生集成 **`/lean4`**（上游 [`lean4-skills`](https://github.com/cameronfreer/lean4-skills) v4.12.0，MIT），包含主线与 Codex 双镜像、4 个证明子代理（`axiom-eliminator`、`proof-golfer`、`proof-repair`、`sorry-filler-deep`）、便携式 `tools/lean4/{bin,lib}/` 运行时与可选 `uvx lean-lsp-mcp` 接入（`f10976a`）。上游底座更新（个人科研品味、发布会式论文叙事、离线 HTML/CSS+SVG → 矢量 PDF 画图）详见 [CHANGELOG_CN.md →](CHANGELOG_CN.md#2026-12) ✨
+> 📐 **ARIS Math 分支更新（`math`）** —— 基于上游 ARIS 深度精简（85 → **59** 项技能，`--profile core` = **36** 项核心科研技能）：移除 30 项非数学/工程技能，新增 **`/sci-bot`** 与 **`/agent-reach`**（`dd23f0a`），原生集成 **`/lean4`**（上游 [`lean4-skills`](https://github.com/cameronfreer/lean4-skills) v4.12.0，MIT），包含主线与 Codex 双镜像、4 个证明子代理（`axiom-eliminator`、`proof-golfer`、`proof-repair`、`sorry-filler-deep`）、便携式 `tools/lean4/{bin,lib}/` 运行时与可选 `uvx lean-lsp-mcp` 接入（`f10976a`），并新增 **`/aris-analysis`**（实分析/测度论/泛函分析定理证明、反例尺度构造与证明审计）。上游底座更新（个人科研品味、发布会式论文叙事、离线 HTML/CSS+SVG → 矢量 PDF 画图）详见 [CHANGELOG_CN.md →](CHANGELOG_CN.md#2026-12) ✨
 
 更新复制安装的技能 · Claude Code `bash tools/smart_update.sh --apply` · Codex `bash tools/smart_update_codex.sh --apply`
 
@@ -138,7 +138,7 @@
 ## 3. 🚀 快速开始
 
 ```bash
-# 1. 克隆 math 分支并安装 skills（--profile core = 36 项核心技能；--all = 全部 58 项；插件安装见 §9.2）
+# 1. 克隆 math 分支并安装 skills（--profile core = 36 项核心技能；--all = 全部 59 项；插件安装见 §9.2）
 git clone -b math https://github.com/candle233/aris-math.git ~/aris_repo
 bash ~/aris_repo/tools/install_aris.sh ~/your-project
 # 或直接按分组安装数学/Lean 4 + 文献检索 + 自动审稿闭环：
@@ -174,10 +174,10 @@ cd ~/your-project && claude
 
 ## 4. ✨ 功能亮点
 
-ARIS 现有 **58+ 个 skill**，聚焦数学、理论与通用科研工作流，覆盖文献调研、定理证明与 Lean 4 形式化、选题构思、实验执行、跨模型审计、论文写作、演讲与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
+ARIS 现有 **59+ 个 skill**，聚焦数学、理论与通用科研工作流，覆盖文献调研、定理证明与 Lean 4 形式化、选题构思、实验执行、跨模型审计、论文写作、演讲与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
 
-- 📊 **58 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
-- 🧮 **完整数学与 Lean 4 形式化栈** — `/formula-derivation`、`/proof-writer`、`/proof-checker`、`/proof-orchestrator`、`/lean-formalize`（A/B/C 跨模型命题对齐与传递公理审计）以及内置 `/lean4`（12 个 Lean 4 工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助脚本、可选 `lean-lsp-mcp`）。
+- 📊 **59 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
+- 🧮 **完整数学与 Lean 4 形式化栈** — `/aris-analysis`（实分析/测度论/泛函分析定理证明、反例尺度构造与证明审计）、`/formula-derivation`、`/proof-writer`、`/proof-checker`、`/proof-orchestrator`、`/lean-formalize`（A/B/C 跨模型命题对齐与传递公理审计）以及内置 `/lean4`（12 个 Lean 4 工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助脚本、可选 `lean-lsp-mcp`）。
 - 📚 **学术全文与多平台检索** — `/sci-bot`（期刊语义搜索、批量 DOI PDF 可用性检查、PDF 全文阅读）、`/agent-reach`、`/arxiv`、`/openalex`、`/semantic-scholar`、`/deepxiv`，配合 **[Research Wiki](#-research-wiki--persistent-research-memory)** 条件记忆（区分 `negative` 与 `mixed` 及重试时机）与个人科研品味。
 - 🤖 **跨模型对抗审** — 快速执行搭配独立审稿人（默认 Codex GPT-6-Astra；可选 `— reviewer: oracle-pro` → **GPT-5.5 Pro**），配合 DBLP/CrossRef 反幻觉引用核查。
 - 🧪 **方向判断与算力漏斗** — M0 基础检查 → M1 公平对照（明确 `GO` 才自主扩到 M2），鼓励 `Baseline + X` 减法创新，证据否定预测时触发补证 / 换向 / 停止。
@@ -186,7 +186,7 @@ ARIS 现有 **58+ 个 skill**，聚焦数学、理论与通用科研工作流，
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
 
-→ **[按类别浏览全部 58 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
+→ **[按类别浏览全部 59 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
 
 ---
 
@@ -365,7 +365,7 @@ ARIS 全流程完成并进入投稿/审稿阶段的真实项目。**所列分数
 | 🧭 [`research-refine-pipeline`](skills/research-refine-pipeline/SKILL.md) | 通用 | 一条龙：`/research-refine` → `/experiment-plan` | 是 |
 | 🎤 [`paper-slides`](skills/paper-slides/SKILL.md) | 通用 | 会议演讲幻灯片（beamer → PDF + PPTX），含完整演讲稿、speaker notes、Q&A 预案 | 是 |
 | 📐 [`mermaid-diagram`](skills/mermaid-diagram/SKILL.md) | 通用 | Mermaid 图表（20+ 种类型）——无需 API key 的免费矢量示意图 | 否 |
-| 🤖 [`skills-codex`](skills/skills-codex/) | 通用 | 全部 58 项主线科研技能的 Codex CLI 同步包（含 `lean4`、`sci-bot`、`agent-reach`、`result-to-claim`、`rebuttal`）+ `shared-references/` 支持目录 | — |
+| 🤖 [`skills-codex`](skills/skills-codex/) | 通用 | 全部 59 项主线科研技能的 Codex CLI 同步包（含 `aris-analysis`、`lean4`、`sci-bot`、`agent-reach`、`result-to-claim`、`rebuttal`）+ `shared-references/` 支持目录 | — |
 
 </details>
 
@@ -430,7 +430,7 @@ cd ~/your-paper-project
 # Claude Code（扁平逐项 symlink，manifest 追踪）
 bash ~/aris_repo/tools/install_aris.sh --profile core                 # 36 项核心科研技能
 bash ~/aris_repo/tools/install_aris.sh --groups theory,lit-search     # 数学/Lean 4 + 文献检索（或按 --skills / --exclude 选择）
-bash ~/aris_repo/tools/install_aris.sh --all                          # 全部 58 项（TTY 无参数打开勾选菜单）
+bash ~/aris_repo/tools/install_aris.sh --all                          # 全部 59 项（TTY 无参数打开勾选菜单）
 
 # Codex mirror 项目级受管安装 · Windows PowerShell
 bash ~/aris_repo/tools/install_aris_codex.sh ~/your-codex-project

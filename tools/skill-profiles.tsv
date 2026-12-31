@@ -5,6 +5,7 @@
 agent-reach	core	implicit
 alphaxiv	optional	implicit
 analyze-results	core	implicit
+aris-analysis	optional	implicit
 arxiv	core	implicit
 auto-paper-improvement-loop	core	implicit
 auto-review-loop	core	implicit
