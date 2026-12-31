@@ -1,0 +1,40 @@
+{
+  "scope": "Fresh local CLI settings only. No language-model interaction or public submission.",
+  "claude": "2.1.358 (Claude Code)",
+  "codex": "codex-cli 0.172.0-alpha.2",
+  "validated_marketplace": true,
+  "aris-optimization": {
+    "claude_strict_validation": true,
+    "codex_enabled": true,
+    "source_matches_cache": true,
+    "skills": [
+      "opt-counterexample",
+      "opt-discretization",
+      "opt-duality",
+      "opt-kkt",
+      "opt-model",
+      "opt-sensitivity"
+    ],
+    "optional_directory_findings": [
+      "ICON_MISSING"
+    ],
+    "examples_replayed_before_finance_install": 15
+  },
+  "aris-finance": {
+    "claude_strict_validation": true,
+    "codex_enabled": true,
+    "source_matches_cache": true,
+    "skills": [
+      "mf-admissibility",
+      "mf-counterexample",
+      "mf-empirical",
+      "mf-equilibrium",
+      "mf-model",
+      "mf-stochastic"
+    ],
+    "optional_directory_findings": [
+      "ICON_MISSING"
+    ],
+    "prior_examples_reproduced": 13
+  }
+}

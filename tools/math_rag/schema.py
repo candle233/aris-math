@@ -8,7 +8,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+PARSER_VERSION = "2"
 STORE_ROLE = "external_math_rag"
 
 OBJECT_TYPES: tuple[str, ...] = (
@@ -33,8 +34,7 @@ EXCLUSIVE_PREDICATE_PAIRS: tuple[tuple[str, str], ...] = (
     ("convex", "nonconvex"),
     ("zero_transaction_cost", "nonzero_transaction_cost"),
     ("complete_market", "incomplete_market"),
-    ("pointwise_convergence", "uniform_convergence"),
-    ("local_martingale", "strict_local_martingale"),
+    ("martingale", "strict_local_martingale"),
     ("finite_horizon", "infinite_horizon"),
 )
 
@@ -106,7 +106,8 @@ PREDICATE_PATTERNS: tuple[tuple[str, str], ...] = (
     ("bounded_stopping_time", r"\bbounded\s+stopping\s+time|\b(?:stopping\s+time\s+)?(?:\\tau|tau)\s*(?:\\le|<=)\s*[A-ZKNM]\b|\b(?:\\tau|tau)\s+is\s+bounded|\b有界停时\b"),
     ("stopping_time", r"\bstopping\s+time|\b停时\b"),
     ("uniformly_integrable", r"\buniformly\s+integrable|\buniform\s+integrability|\b一致可积"),
-    ("local_martingale", r"\blocal\s+martingale|\b局部鞅\b"),
+    ("strict_local_martingale", r"\bstrict\s+local[- ]martingale\b|严格局部鞅"),
+    ("local_martingale", r"\blocal[- ]martingale\b|局部鞅"),
     ("submartingale", r"\bsubmartingale|\b下鞅\b|\b次鞅\b"),
     ("supermartingale", r"\bsupermartingale|\b上鞅\b|\b超鞅\b"),
     ("martingale", r"(?<!local )(?<!sub)(?<!super)\bmartingale\b|(?<!局部)(?<!下)(?<!上)(?<!次)(?<!超)鞅"),
@@ -116,9 +117,9 @@ PREDICATE_PATTERNS: tuple[tuple[str, str], ...] = (
     ("predictable", r"\bpredictable\b|\bprevisible\b|\b可预测"),
     ("novikov_condition", r"\bnovikov\b|\b诺维科夫"),
     ("girsanov_condition", r"\bgirsanov\b|\b测度变换\b|\b换测度\b"),
-    ("strongly_convex", r"\bstrongly\s+convex|\bstrong\s+convexity|\b强凸"),
-    ("strictly_convex", r"\bstrictly\s+convex|\bstrict\s+convexity|\b严格凸"),
-    ("nonconvex", r"\bnon[- ]?convex|\b非凸"),
+    ("strongly_convex", r"\bstrongly\s+convex\b|\bstrong\s+convexity\b|强凸"),
+    ("strictly_convex", r"\bstrictly\s+convex\b|\bstrict\s+convexity\b|严格凸"),
+    ("nonconvex", r"\bnon[- ]?convex|非凸"),
     ("convex", r"(?<!non)(?<!non-)(?<!non )\bconvex(?:ity)?\b|(?<!非)凸"),
     ("slater_cq", r"\bslater(?:'s)?\s+(?:condition|constraint\s+qualification)|\b斯莱特"),
     ("licq", r"\blicq\b|\blinear\s+independence\s+constraint\s+qualification"),
@@ -131,8 +132,8 @@ PREDICATE_PATTERNS: tuple[tuple[str, str], ...] = (
     ("finite_dimensional", r"\bfinite[- ]dimensional\b|\\mathbb\{R\}\^n|\b有限维"),
     ("bounded_linear_operator", r"\bbounded\s+linear\s+(?:operator|isomorphism)|\b有界线性"),
     ("uniform_stability", r"\buniform(?:ly)?\s+stab(?:le|ility)|\b一致稳定"),
-    ("uniform_convergence", r"\buniform(?:ly)?\s+converg(?:e|es|ence|ent)|\b一致收敛"),
-    ("pointwise_convergence", r"\bpointwise\s+converg(?:e|es|ence|ent)|\b逐点收敛"),
+    ("uniform_convergence", r"\buniform(?:ly)?\s+converg(?:e|es|ence|ent)\b|\bconverge[sd]?(?:\s+to\s+(?:\$[^$\n]+\$|\w+))?\s+uniformly\b|一致收敛"),
+    ("pointwise_convergence", r"\bpointwise\s+converg(?:e|es|ence|ent)\b|\bconverge[sd]?(?:\s+to\s+(?:\$[^$\n]+\$|\w+))?\s+pointwise\b|逐点收敛|点态收敛"),
     ("self_financing", r"\bself[- ]financing\b|\b自融资"),
     ("admissible_strategy", r"\badmissible\b|\b可容许"),
     ("no_arbitrage", r"\bno[- ]arbitrage\b|\bnflvr\b|\b无套利"),
@@ -195,6 +196,7 @@ class MathObjectRecord:
     normalized_text: str = ""
     assumptions: list[str] = field(default_factory=list)
     predicates: list[str] = field(default_factory=list)
+    conditions: list[dict[str, Any]] = field(default_factory=list)
     conclusions: list[str] = field(default_factory=list)
     quantifiers: list[str] = field(default_factory=list)
     formula_tokens: list[str] = field(default_factory=list)
@@ -339,53 +341,122 @@ def extract_formula_tokens(text: str) -> list[str]:
     return out
 
 
+def _predicate_spans(text: str) -> list[tuple[int, int, str]]:
+    """Keep the most specific match, e.g. 'not strongly convex' is not 'not convex'."""
+    matches = sorted(
+        (m.start(), -m.end(), pred)
+        for pred, pattern in PREDICATE_PATTERNS
+        for m in re.finditer(pattern, text, re.IGNORECASE)
+    )
+    out: list[tuple[int, int, str]] = []
+    for start, neg_end, pred in matches:
+        if not out or start >= out[-1][1]:
+            out.append((start, -neg_end, pred))
+    return out
+
+
+def condition_name(condition: dict[str, Any]) -> str:
+    return ("not_" if condition["polarity"] == "negative" else "") + condition["predicate"]
+
+
+_PREMISE = re.compile(
+    r"^(?:let|suppose|assume|given|under|if|for\s+any|consider|provided|whenever)\b|^(?:设|假设|令|若|给定)",
+    re.I,
+)
+_CONCLUSION = re.compile(
+    r"\b(?:then|hence|therefore|thus|we\s+have|it\s+holds\s+that|implies(?:\s+that)?)\b"
+    r"|则|那么|可得|从而|因此|推出|蕴含|⇒|\\implies\b", re.I,
+)
+_AMBIGUOUS = re.compile(
+    r"\b(?:unless|or|either|iff|neither|may|might|necessarily|without|except|only\s+if|"
+    r"if\s+and\s+only\s+if|not\s+only|need\s+not|false\s+that|does\s+not\s+imply)\b|或|未必|不一定|当且仅当", re.I,
+)
+_NEGATED = re.compile(r"(?:\b(?:not|no|never|isn['’]t|aren['’]t|doesn['’]t)\s+(?:(?:a|an|the)\s+)?|并非|不是|不|非)\s*$", re.I)
+_SYMBOL = r"(?:\$[^$\n]+\$|\\\(.+?\\\)|\\[a-zA-Z]+|[a-zA-Z](?:_(?:\{[^}]+\}|\w+))?)(?![a-zA-Z0-9_])"
+
+
+def _binding(before: str, after: str, pred: str, phrase: str) -> dict[str, str | None]:
+    """Recognize a small set of literal symbols. Unknown bindings stay unknown."""
+    def symbol(match: re.Match[str] | None) -> str | None:
+        if not match:
+            return None
+        return match.group(1).strip("$").removeprefix(r"\(").removesuffix(r"\)").strip()
+
+    preceding_scope = re.search(rf"在\s*({_SYMBOL})\s*上\s*$", before)
+    if preceding_scope:
+        before = before[:preceding_scope.start()]
+    subject = re.search(
+        rf"(?<![a-zA-Z0-9_])({_SYMBOL})\s*(?:(?:is|are|be|was|has|satisfies|does|是|为)\s*)?(?:an?\s+)?$", before, re.I
+    )
+    subject = subject or re.match(rf"\s+of\s+({_SYMBOL})", after, re.I)
+    scope = preceding_scope or re.search(rf"(?:\bon\s+|\bover\s+|在\s*)({_SYMBOL})", after, re.I)
+    limit = re.search(rf"(?:\bto\s+|[于到]\s*)({_SYMBOL})", phrase + after, re.I)
+    return {
+        "subject": symbol(subject), "scope": symbol(scope),
+        "limit": symbol(limit) if pred.endswith("_convergence") else None,
+    }
+
+
+def extract_conditions(
+    text: str, obj_type: str, *, header_end: int = 0,
+) -> tuple[list[str], list[str], list[dict[str, Any]]]:
+    """Separate hypotheses from conclusions while retaining offsets in statement.original."""
+    if obj_type in ("proof", "remark", "section"):
+        return [], [], []
+    masked = " " * header_end + text[header_end:]
+    masked = re.sub(r"\\label\{[^}]*\}", lambda m: " " * len(m.group()), masked)
+    assumptions: list[str] = []
+    conclusions: list[str] = []
+    conditions: list[dict[str, Any]] = []
+    # Never split a decimal or a LaTeX command at its punctuation.
+    for sentence in re.finditer(r".+?(?:(?<=[.!?])(?=\s)|(?<=。)|\Z)", masked, re.S):
+        phrase = sentence.group()
+        connector = _CONCLUSION.search(phrase)
+        first = phrase.strip(" \n\r\t>")
+        role = "unknown"
+        if obj_type == "assumption" or _PREMISE.match(first) or connector:
+            role = "premise"
+        elif assumptions or conclusions or re.match(r"(?i)^(for (all|every|each)|there exists?)\b", first):
+            role = "conclusion"
+        split = connector.start() if connector and obj_type != "assumption" else len(phrase)
+        for lo, hi, clause_role in ((0, split, role), (split, len(phrase), "conclusion")):
+            clause = phrase[lo:hi]
+            norm = normalize_statement(clause).strip(" ,;:.，；。>")
+            if not norm:
+                continue
+            if clause_role == "premise":
+                assumptions.append(norm)
+            elif clause_role == "conclusion":
+                conclusions.append(norm)
+            ambiguous = bool(_AMBIGUOUS.search(phrase))
+            if not connector and re.match(r"(?i)^(if\b|若)", first) and re.search("[,，]", clause):
+                ambiguous = True
+            for start, end, pred in _predicate_spans(clause):
+                before = re.split(r"[,，;；]|\band\b", clause[:start], flags=re.I)[-1]
+                after = re.split(r"[,，;；]|\band\b", clause[end:], flags=re.I)[0]
+                negation = _NEGATED.search(before)
+                offset = sentence.start() + lo
+                a = start if not negation else start - (len(before) - negation.start())
+                conditions.append({
+                    "predicate": pred, "role": clause_role,
+                    "polarity": "negative" if negation else "positive",
+                    "start": offset + a, "end": offset + end, "text": text[offset + a:offset + end],
+                    **_binding(before[:negation.start()] if negation else before, after, pred, clause[start:end]),
+                    "ambiguous": ambiguous or clause_role == "unknown"
+                    or (not negation and bool(re.search(r"\b(?:not|never)\b|未|不", before, re.I))),
+                })
+    return assumptions, conclusions, conditions
+
+
 def extract_predicates(text: str) -> list[str]:
-    """Detect canonical mathematical condition/domain predicates from text."""
-    s = text or ""
-    found: list[str] = []
-    for pred, pat in PREDICATE_PATTERNS:
-        if re.search(pat, s, re.IGNORECASE):
-            found.append(pred)
-    return found
+    """Flat signed predicates of a clause explicitly supplied as an assumption."""
+    _, _, conditions = extract_conditions(text or "", "assumption")
+    return list(dict.fromkeys(condition_name(c) for c in conditions if not c["ambiguous"]))
 
 
 def extract_assumptions_and_conclusions(text: str, obj_type: str) -> tuple[list[str], list[str]]:
-    """Split a statement into human-readable assumptions and conclusions."""
-    norm = normalize_statement(text)
-    if not norm:
-        return [], []
-    if obj_type == "assumption":
-        return [norm], []
-    if obj_type in ("proof", "remark", "section"):
-        return [], []
-
-    assumptions: list[str] = []
-    conclusions: list[str] = []
-
-    # Split on classical English/Chinese theorem connectors
-    m = re.search(
-        r"(?i)\b(?:then|we\s+have|it\s+holds\s+that|there\s+exists?|implies\s+that)\b|则|那么|可得|从而",
-        norm,
-    )
-    if m and m.start() > 12:
-        prem = norm[: m.start()].strip(" ,;:.，；。")
-        conc = norm[m.start() :].strip(" ,;:.，；。")
-        if prem:
-            assumptions.append(prem)
-        if conc:
-            conclusions.append(conc)
-    else:
-        # Check sentence-by-sentence for Let/Suppose/Assume/If/设/假设
-        sentences = [s.strip() for s in re.split(r"(?<=[.!?。；;])\s+", norm) if s.strip()]
-        for idx, sent in enumerate(sentences):
-            if re.match(r"^(?:Let|Suppose|Assume|Given|If|For\s+any|Consider|设|假设|令|若)\b", sent, re.IGNORECASE):
-                assumptions.append(sent)
-            elif idx == len(sentences) - 1 or re.match(r"^(?:Then|Hence|Therefore|Thus|We\s+have|则|因此)", sent, re.IGNORECASE):
-                conclusions.append(sent)
-            else:
-                assumptions.append(sent)
-
-    return assumptions[:8], conclusions[:6]
+    assumptions, conclusions, _ = extract_conditions(text, obj_type)
+    return assumptions, conclusions
 
 
 def expand_bilingual_terms(text: str) -> list[str]:

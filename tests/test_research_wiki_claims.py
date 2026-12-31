@@ -30,10 +30,22 @@ class TestClaimLayer(unittest.TestCase):
         p = Path(self.root) / "graph" / "edges.jsonl"
         return [json.loads(l) for l in p.read_text().splitlines() if l.strip()] if p.exists() else []
 
+    def _review(self, slug, statement, status="verified", needs=()):
+        run = Path(self.root) / ".aris" / "traces" / "proof-checker" / "r1"
+        run.mkdir(parents=True, exist_ok=True)
+        receipt = run / f"{slug}.json"
+        (run / "audit.md").write_text("synthetic audit", encoding="utf-8")
+        data = {"target": slug + "@1", "statement": statement, "scope": "compact K", "status": status}
+        if status == "refuted":
+            data["counterexample"] = "audit.md"
+        else:
+            data["routes"] = [{"name": "proof", "needs": list(needs), "trace": "audit.md"}]
+        receipt.write_text(json.dumps(data), encoding="utf-8")
+        return dict(statement=statement, scope="compact K", provenance=receipt.as_posix())
+
     def test_creates_page_with_proof_status_and_provenance(self):
         rw.add_claim(self.root, "thm-main-ub", "Main upper bound",
-                     status="verified", provenance=".aris/traces/proof-checker/r1",
-                     statement="X <= Y")
+                     status="verified", **self._review("thm-main-ub", "X <= Y"))
         fm = self._page("thm-main-ub").read_text()
         self.assertIn("node_type: claim", fm)
         self.assertIn("node_id: claim:thm-main-ub", fm)
@@ -56,7 +68,8 @@ class TestClaimLayer(unittest.TestCase):
 
     def test_all_proof_statuses_accepted(self):
         for i, st in enumerate(sorted(rw._CLAIM_STATUSES)):
-            rw.add_claim(self.root, f"s{i}", f"Claim {st}", status=st)
+            fields = self._review(f"s{i}", "X", st) if st in ("verified", "refuted") else {}
+            rw.add_claim(self.root, f"s{i}", f"Claim {st}", status=st, **fields)
             self.assertIn(f"status: {st}", self._page(f"s{i}").read_text())
 
     def test_dedup_skips_without_update_flag(self):
@@ -66,11 +79,14 @@ class TestClaimLayer(unittest.TestCase):
 
     def test_update_on_exist_refreshes_status(self):
         rw.add_claim(self.root, "thm-x", "X", status="unproven")
-        rw.add_claim(self.root, "thm-x", "X", status="verified", update_on_exist=True)
+        rw.add_claim(self.root, "thm-x", "X", status="verified", update_on_exist=True,
+                     **self._review("thm-x", "X"))
         self.assertIn("status: verified", self._page("thm-x").read_text())
 
     def test_edges_wired(self):
+        rw.add_claim(self.root, "thm-x", "X", scope="compact K", statement="X")
         rw.add_claim(self.root, "thm-y", "Y", status="verified",
+                     **self._review("thm-y", "Y", needs=["thm-x@1"]),
                      uses=["paper:foo2024"], depends_on=["thm-x"], refutes=["thm-z"])
         kinds = {(e["from"], e["type"], e["to"]) for e in self._edges()}
         self.assertIn(("claim:thm-y", "uses", "paper:foo2024"), kinds)
@@ -83,7 +99,8 @@ class TestClaimLayer(unittest.TestCase):
             rw.add_claim(bare, "thm-x", "X", status="drafted")
 
     def test_appears_in_index(self):
-        rw.add_claim(self.root, "thm-idx", "Indexed claim", status="verified")
+        rw.add_claim(self.root, "thm-idx", "Indexed claim", status="verified",
+                     **self._review("thm-idx", "X"))
         idx = (Path(self.root) / "index.md")
         self.assertTrue(idx.is_file())
         self.assertIn("thm-idx", idx.read_text())

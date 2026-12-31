@@ -60,7 +60,14 @@ Do not create `browser-prompt.md`, `handoff.md`, or remote project state before 
 
 ## Continuing a Project
 
+If the user explicitly requested W7 for a math loop, read `math-loop.json` in
+the linked run. Resolve the local handoff, re-run `resume` for that ID and
+recheck the frozen scope and any cited receipts. Treat the linked run as
+read-only. Open the next proof run separately and retain unresolved obligations.
+
 Treat an existing run, `next*.md`, `redo*.md`, or continuation artifact as a project continuation. First read the prior `final.md`, `audit.md`, `local-proof.md`, `codex-ledger.md`, `source-manifest.md`, `handoff.md`, and any next/redo/continuation files that exist. Use `gpt-pro-output.md` only as raw evidence unless its audit accepts the relevant claims.
+
+When continuing a Wiki claim, resolve the research-wiki helper and run `python3 "$WIKI_SCRIPT" check_claim research-wiki/ <slug@version> --statement "<exact target>" --scope "<assumptions and domain>"` in the new session. The shared ledger is `research-wiki/graph/claims.jsonl`. Save the JSON report with the new run. Record the surviving witness, versioned premises, review receipts and any rejected routes. Missing or stale evidence, a scope mismatch or a nonzero exit means reopen the obligation. Prior status and a compiled local lemma alone cannot authorize a new application.
 
 Always create a new run directory for new proof work. Record the prior run ID, the exact files read, inherited proved/conjectural/rejected claims, preserved sources, and the single current obligation. Treat completed run artifacts and prior GPT Pro conversations as append-only evidence; do not overwrite them.
 

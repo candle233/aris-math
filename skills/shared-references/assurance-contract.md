@@ -101,6 +101,10 @@ human-readable Markdown sibling). The JSON must contain at minimum:
   "verdict": "PASS",                         // one of the 6 above
   "reason_code": "all_numbers_match",        // skill-specific short string
   "summary": "Verified 23 numeric claims against 4 result files; no mismatches.",
+  "audit_scope": {
+    "required_inputs": ["main.tex", "sections/5.evidence.tex", "/Users/me/project/results/run_2026_04_19.json"],
+    "exceptions": {}
+  },
   "audited_input_hashes": {
     "main.tex":                          "sha256:a3f8...",
     "sections/5.evidence.tex":           "sha256:b2d1...",
@@ -170,34 +174,62 @@ or retain the historical `accepted` classification of review evidence. Both
 forms are schema-readable and still block submission by their substantive
 verdict. Unknown model identity remains blocking regardless of that label.
 
+## Manuscript scope and partial audits
+
+Before each submission audit, resolve `$AUDIT_VERIFIER` per
+`integration-contract.md` §2 and run `bash "$AUDIT_VERIFIER" paper/ --manifest-only`.
+This writes `paper/.aris/audit-input-manifest.json` with `required_inputs`,
+`input_hashes`, `recorders` and discovery `issues`. A nonzero exit means the
+inventory needs attention. Preserve partial findings and emit `BLOCKED` if a
+required input is unavailable.
+
+- Use the paper directory as the submission bundle. Compile with TeX's
+  `-recorder` option when available. The verifier reads project inputs in
+  `.fls` files, including generated files and external paths, and ignores
+  TeX installation files and auxiliary build state. Rebuild when a recorder
+  predates its inputs. The verifier never executes TeX.
+- Static discovery always supplements the recorder. It follows literal TeX
+  imports, bibliography and asset references. It includes local TeX, data,
+  formal proof sources and files under attachment directories such as
+  `appendix/`, `proofs/`, `tables/`, `generated/` and `supplementary/`.
+  Keep unrelated drafts outside the bundle. Static scans cannot expand arbitrary
+  macros. Use a fresh recorder for dynamic includes and inspect the inventory.
+- Register unusual or external dependencies in `paper/.aris/audit-inputs.json`,
+  e.g. `{"inputs":["../formal/Theorem.lean","../data/estimate.json"]}`.
+  This file and its entries add requirements. They cannot exclude files.
+- Each audit's `audit_scope.required_inputs` lists the entire baseline and any
+  additional evidence required for that audit. Screen the full baseline even
+  for `NOT_APPLICABLE`. Hash only material actually examined, using its bytes
+  at review time. Do not fill missing hashes from a later inventory.
+- `audit_scope.exceptions` maps each omitted path to a nonblank reason. Use
+  `{}` for complete review. A reason records a gap and leaves submission
+  blocked. Preserve covered inputs and rerun the affected audit.
+- Every verdict needs a nonempty `audited_input_hashes` object and a real
+  `trace_path` with saved review content. A request and metadata alone
+  leave the review unverified. Legacy artifacts without
+  `audit_scope` can be provisional only if independently complete and fresh.
+
 ## Verifier Contract
 
-`verify_paper_audits.sh <paper-dir>` (canonical name; resolved per
-`integration-contract.md` §2) is the single source of truth for
-"are mandatory audits complete and current?" It must:
+Run `bash "$AUDIT_VERIFIER" paper/ --assurance submission` for the final gate.
+The verifier rediscovers dependencies from current files, ignoring cached
+inventories. It checks each of the four artifacts separately against the new
+inventory and that audit's own additional requirements, validates metadata
+and verdicts, and rehashes all declared digests. The JSON report contains
+`input_manifest` and per-audit `coverage` with `status` (`complete`, `partial`,
+`none`), covered, missing and stale paths, and exception reasons.
 
-1. Locate the paper-writing manifest (which mandatory audits applied this run).
-2. For each, check artifact JSON exists at expected path.
-3. Validate artifact JSON against required-fields schema (above).
-4. Verify `verdict` is one of the 6 allowed values.
-5. Recompute SHA256 of every file in `audited_input_hashes`; flag `STALE` if any
-   mismatches.
-6. Verify `trace_path` exists and is non-empty.
-7. Output a structured JSON report and exit 0 (all green) or 1 (any FAIL /
-   BLOCKED / ERROR / STALE / missing artifact).
-
-The report also emits `overall_assurance`: `blocked` for a blocking condition,
-`provisional` when green artifacts include same-family or legacy-unspecified
-review, and `accepted` only when all green artifacts are cross-family or
-deterministic. Provisional remains exit 0 but must never be presented as
-submission-ready yes.
-
-Phase 6 of `paper-writing` invokes the verifier; at `assurance: submission`,
-non-zero exit blocks Final Report generation.
+At submission, discovery errors, incomplete coverage, schema errors, missing
+evidence, stale files and `FAIL`, `BLOCKED` or `ERROR` yield exit 1 and
+`overall_assurance=blocked`. Draft issues are advisory and prevent acceptance.
+Exit 0 may still be `provisional` for same-family or legacy evidence.
+Only complete, fresh cross-family reviews can give `accepted` for the
+four semantic audits. The verifier checks the evidence records and file
+freshness. It cannot establish that the reviewer understood a proof.
 
 ## Subskill Contract: "Always Emit, Never Block"
 
-Child audit skills (`paper-claim-audit`, `citation-audit`, `proof-checker`)
+Child audit skills (`paper-claim-audit`, `citation-audit`, `proof-checker`, `kill-argument`)
 follow this contract:
 
 - **Always emit a verdict artifact**, even on detector-negative or error paths.

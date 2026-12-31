@@ -42,7 +42,9 @@ Check:
 - `truncated_document == false`.
 - Inspect upstream `Definition` and `Assumption` nodes via `graph <OBJECT_ID> --direction out` so standing chapter assumptions (e.g., "Throughout Chapter 3, $X$ is reflexive and $f$ is l.s.c.") are not missed!
 
-Only pass `--mark-checked` after confirming the excerpt matches the verbatim source page/lines.
+Use the saved `reference` for all lookups. Compare `source.revision` to `source.current_revision` and check `verification.source_current`. A past check in `source_checked_historically` alone cannot support current use. For `SUPERSEDED_REVISION`, `SNAPSHOT_OK_TRUNCATED` or `LEGACY_REINGEST_REQUIRED`, retrieve the current full extraction and review it again.
+
+Only pass `--mark-checked` after confirming the complete statement, numbering and formulas against the original. Generated TeX counters and OCR need independent inspection even when the snapshot matches.
 
 ### Step 2: Check Assumption & Quantifier Compatibility
 
@@ -53,6 +55,8 @@ python3 "$RAG_CLI" --db .aris/knowledge/math_kb.sqlite check-assumptions <OBJECT
   --model '{"martingale":"satisfied","stopping_time":"satisfied","bounded_stopping_time":"unsatisfied","uniformly_integrable":"unproved","time_domain":"continuous_time"}'
 ```
 
+Review `conditions` for subject, scope, polarity and role. To use one-way implications, supply bound facts as shown in the [checklist](../../references/assumption-checklist.md). Never promote a conclusion or a proof-body citation into a premise or proof target.
+
 If the target claim has quantifiers (e.g., uniform convergence vs pointwise convergence), also pass `--target-quantifiers exists,forall` or `--target-statement "..."`.
 
 ### Step 3: Interpret Verdict & Compare Alternatives
@@ -62,7 +66,7 @@ If the target claim has quantifiers (e.g., uniform convergence vs pointwise conv
 | `INAPPLICABLE` | **Block direct use.** Report exact `conflicts` and `quantifier_mismatch`. Run `recommended_queries` via `/knowledge-search` (or Mathlib via `/lean4`) to locate a compatible theorem version or construct a bridging lemma / counterexample. |
 | `CONDITIONAL_MISSING_OBLIGATIONS` | List every item in `missing_obligations` as an explicit open proof obligation. Do not treat the target step as proved until each obligation is discharged. |
 | `CANDIDATE_APPLICABLE_NEEDS_SOURCE_CHECK` | All extracted machine-checkable predicates matched, **but** manually inspect verbatim prose for side conditions not captured by predicates (standing chapter hypotheses, measurability, edge cases, constants). |
-| `MANUAL_CHECK_REQUIRED` | No structured predicates extracted; inspect full verbatim statement + upstream `Assumption` nodes manually. |
+| `MANUAL_CHECK_REQUIRED` | Resolve `manual_checks`, unknown predicates, unaligned objects or scopes, and source issues. Inspect the original text and upstream `Assumption` nodes. |
 
 ### Step 4: Theorem Comparison (When Multiple Candidates Exist)
 

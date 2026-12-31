@@ -1,11 +1,14 @@
 ---
 name: aris-analysis
-description: "ARIS 数学分析与理论研究。用于实分析、测度论、泛函分析中的定理探索、严格证明、反例构造、假设弱化、逐行证明审计和 Lean 4 核验。适合极限与求导或积分交换、一致可积性、弱收敛、算子收敛及函数空间优化的理论问题。Use for real analysis, measure theory, functional analysis, theorem discovery, proof audits and counterexamples. 不用于一般数据分析、RSI 日志诊断或行情分析。"
+description: "ARIS 数学分析与理论研究。显式 --math-loop 支持持续研究、修订、恢复和依赖复审。用于实分析、测度论、泛函分析中的定理探索、严格证明、反例构造、假设弱化、逐行证明审计和 Lean 4 核验。适合极限与求导或积分交换、一致可积性、弱收敛、算子收敛及函数空间优化的理论问题。Use for real analysis, measure theory, functional analysis, theorem discovery, proof audits and counterexamples. 不用于一般数据分析、RSI 日志诊断或行情分析。"
 ---
 
 # ARIS 数学分析与证明审计
 
 按用户语言回答，使用 LaTeX，保留原文符号。直接处理数学问题。短问题先给结论与足以核验的推导。长证明优先定位会改变主结论的第一处错误。按需选用下列步骤，无须用户先选择模式、准备文件或配置 ARIS。
+
+仅在显式 `--math-loop` 或要求持续研究时读取[循环操作指南](references/loop.md)并使用
+[研究驱动](scripts/loop.py)。普通问答不启动研究账本、W7 或自我改进。
 
 ## 1　选择任务和参考
 
@@ -44,6 +47,7 @@ python3 "$SKILL_DIR/scripts/scales.py" escape 1 1 --p 1
 ### ARIS 记忆与依赖
 
 - 用户提供 ARIS-Math JSONL 时，先定位相关 `ctx` 和带版本的 `goal`。用 [routes.py](scripts/routes.py) 查询一跳前提、候选证明回路、正反证据冲突和变更影响。例如在含对应 ID 的演示快照中运行 `python3 "$SKILL_DIR/scripts/routes.py" demo.jsonl OPT@1 T@2 --changed L1@1`。可重复传入 `--changed`，无变更时省略。退出 2 表示输入或关联异常。`truncated` 非空时补读原记录。
+- Wiki 与 W7 共用 `research-wiki/graph/claims.jsonl`，上下文为 `WIKI@1`。`snapshot_witness` 仅反映快照结构。正式引用前，须用研究 Wiki 的 `check_claim` 对照精确版本、命题和假设，重新核对现场文件。若有路线失效，列出待复审前提和仍可使用的独立路线。
 - 按 `context / goal / route / evidence / memory` 解释记录。`derived_from` 仅用于追踪演化。`head` 依赖本路线的全部 `needs`。沿反向依赖列出可能需要重审的对象，另验备用路线。回路不能自证。`OPEN` 是未决，`CONFLICT` 要查争点，`SUPPORTED` 与 `REFUTED` 仅反映已有审查标签。
 - 新研究在需要交接时提供候选记录，包含对象版本、适用假设、证据、失败原因、重试条件和最小未决引理。未独立复核的证据标 `candidate`。不覆盖历史，不从别的上下文移植结论。正确解释 NOT、蕴含、双向、二元 XOR、多元奇偶性与恰一成立。未知不能取反成真，证明路线的可选关系不表示结论互斥。
 

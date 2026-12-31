@@ -27,20 +27,36 @@ Always check these explicitly during `knowledge-verify`:
    - Uniform $\exists C \ge 0\;\forall \theta \in K\;\forall h: e_h(\theta) \le C h$ (`["exists", "forall", "forall"]`)
    - High vector similarity does **not** permit upgrading pointwise to uniform.
 2. **Time & filtration mismatches**:
-   - Discrete vs continuous time; adapted vs predictable; right-continuous completed filtration (usual conditions); true martingale vs local martingale (strict local martingales fail $\mathbb{E}[M_T] = M_0$).
+   - Discrete vs continuous time; adapted vs predictable; right-continuous completed filtration (usual conditions); true martingale vs local martingale (check integrability and preservation of expectation at the horizon in question).
 3. **Measure & integrability gaps**:
    - Girsanov change of measure requires Novikov/Kazamaki/uniform-integrability verification to rule out strict local martingales.
    - Interchange of limit/expectation/differentiation requires DCT/MCT/uniform integrability or local dominating integrable function.
 4. **Optimization & infinite-dimensional mismatches**:
    - Finite-dimensional $\mathbb{R}^n$ vs Banach/Hilbert space (weak compactness, reflexive space, Fréchet vs Gâteaux differentiability).
-   - KKT necessity requires Constraint Qualification (Slater / LICQ / MFCQ); strict convexity guarantees unique primal minimizer but **not** unique dual multiplier or global differentiability of the solution map (active-set kinks).
+   - Check the constraint qualification for the specific KKT theorem. On a convex feasible set, strict convexity gives **at most one** minimizer. Prove existence separately. For example, $e^x$ is strictly convex on $\mathbb{R}$ and never attains its infimum of zero.
+   - Uniqueness of dual multipliers and differentiability of the solution map each need separate arguments.
    - Strong duality ≠ dual attainment.
 5. **Financial friction & information mismatches**:
    - Frictionless / zero transaction cost vs proportional or fixed costs; complete vs incomplete markets; changed filtration/observation sets invalidate prior admissibility and arbitrage witnesses.
 
-## 3. Verdicts
+## 3. Bind each condition before comparing its strength
 
-- `INAPPLICABLE`: any explicit conflict, mutually exclusive domain mismatch, or quantifier-order downgrade/upgrade mismatch. Blocks direct application.
+Inspect `conditions` in `get`. Compare only premises. Check polarity and read the surrounding source at the recorded offsets. A theorem concluding strict convexity from strong convexity requires strong convexity alone in that implication.
+
+For a premise “Suppose $f_n$ converges pointwise to $f$ on $K$”, give the exact subject, limit and domain as extracted. For example, use the following model input only when uniform convergence on that same set has been established.
+
+```json
+{"uniform_convergence":{"status":"satisfied","subject":"f_n","limit":"f","scope":"K"}}
+```
+
+Uniform convergence implies pointwise convergence with the same sequence, limit and domain. Strict local martingales are local martingales in the same setting. Strong convexity implies strict convexity, and strict convexity implies convexity, with the same function and convex domain. Reverse implications require separate evidence. The matcher checks literal bindings and cannot certify the mathematical identification of symbols, spaces or filtrations. Use arrays of bound facts for repeated predicates. Missing or conflicting bindings need review.
+
+A proof body citation gives a reference or dependency. Only an explicit, unambiguous proof heading can supply a `proves` edge. Review orphan proofs and possible implicit targets in context.
+
+## 4. Verdicts
+
+- `INAPPLICABLE` blocks direct use after an explicit conflict or an attempted upgrade from a pointwise constant to a uniform one.
+- `MANUAL_CHECK_REQUIRED` flags ambiguous text, unresolved bindings, other quantifier differences, stale sources or missing predicates. Review `manual_checks`, the original text and any open obligations.
 - `CONDITIONAL_MISSING_OBLIGATIONS`: no conflicts, but one or more predicates remain unproved. List exact proof obligations.
 - `CANDIDATE_APPLICABLE_NEEDS_SOURCE_CHECK`: all extracted predicates match, still requires `verify-source` and human/reviewer confirmation of unextracted side conditions.
 - `proof_verdict` is **always `null`** in RAG outputs.

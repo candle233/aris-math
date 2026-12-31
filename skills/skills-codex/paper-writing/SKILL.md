@@ -362,6 +362,17 @@ Invoke `/paper-compile` to build the PDF:
 Shall I proceed with the improvement loop?
 ```
 
+**Prepare submission inputs.** Compile with `-recorder` where available.
+Before the first submission audit and after each revision, resolve
+`$AUDIT_VERIFIER` as in Phase 6 and run
+`bash "$AUDIT_VERIFIER" paper/ --manifest-only`. Inspect
+`paper/.aris/audit-input-manifest.json` for the complete source bundle,
+including mathematical supplements, proof files and generated tables.
+Follow `shared-references/assurance-contract.md` for extra dependencies.
+Pass the full inventory to all four audits. Each declares `audit_scope`
+and supplies its own trace and reviewed hashes, including on detector-negative
+runs. Report missing evidence and rerun affected audits after resolving it.
+
 ### Phase 4.5: Proof Verification (theory papers only)
 
 **Skip this phase if the paper contains no theorems, lemmas, or proofs.**
@@ -568,6 +579,7 @@ skipping audits while claiming to have run them.
    [ ] 1. /proof-checker        → paper/PROOF_AUDIT.json
    [ ] 2. /paper-claim-audit    → paper/PAPER_CLAIM_AUDIT.json
    [ ] 3. /citation-audit       → paper/CITATION_AUDIT.json
+   [ ] 3a. /kill-argument       → paper/KILL_ARGUMENT.json
    [ ] 4. Resolve $AUDIT_VERIFIER per integration-contract §2 (Policy A),
           then: bash "$AUDIT_VERIFIER" paper/ --assurance submission
    [ ] 5. Integrity forensics (Phase 5.9 — OPT-IN here): re-parse the CURRENT
@@ -580,7 +592,7 @@ skipping audits while claiming to have run them.
    [ ] 6. Block Final Report iff verifier exit code != 0 OR row 0 found a
           violated undisputed assertion OR row 5 is red. (THREE separate
           gates: row 0 is graded by instruction against the contract; the
-          verifier checks audit JSONs only — verify_paper_audits.sh does NOT
+          verifier checks file coverage, traces and audit JSONs. It does not
           read the contract; row 5 reads the forensics gate artifact.)
 ```
 
@@ -612,6 +624,8 @@ Order:
    `BLOCKED` if numeric claims exist but raw result files are missing)
 3. `/citation-audit "paper/"` → writes `paper/CITATION_AUDIT.json`
    (emits `NOT_APPLICABLE` if no `.bib` file or no `\cite{...}` usage)
+4. `/kill-argument "paper/"` → writes `paper/KILL_ARGUMENT.json`, including
+   a justified `NOT_APPLICABLE` when no theory or scope claims apply.
 
 #### Running the verifier
 
@@ -650,9 +664,11 @@ OVERALL_ASSURANCE=$(python3 -c 'import json; print(json.load(open("paper/.aris/a
   - `BLOCKING_VERDICT` (FAIL / BLOCKED / ERROR) → fix the underlying issue,
     then rerun the audit
   - `SCHEMA_INVALID` → audit artifact malformed; rerun the audit
+  - `INCOMPLETE_COVERAGE` → inspect `input_manifest.issues` and the affected
+    row's `coverage`. Restore missing files, refresh the recorder and rerun
+    the incomplete reviews. Preserve the covered paths and exception reasons.
 
-The verifier is cheap to rerun (< 1 s). After fixing any issue, rerun it
-before claiming green.
+After fixing any issue, rerun the verifier before reporting readiness.
 
 #### Optional hardening (not default)
 
@@ -684,7 +700,7 @@ or directly if `assurance=draft`)
 **Input**: [NARRATIVE_REPORT.md or topic]
 **Venue**: [ICLR/NeurIPS/ICML/CVPR/ACL/AAAI/ACM/IEEE_JOURNAL/IEEE_CONF]
 **Assurance**: [draft | submission]
-**Submission-ready**: [yes | provisional | no]   <!-- yes iff overall_assurance=accepted; provisional iff same-family review passed -->
+**Submission-ready**: [yes | provisional | no]   <!-- yes iff overall_assurance=accepted; provisional for same-family or complete legacy review -->
 **Forensics**: [NO_NEW_BLOCKER | WARN: <n> open obligations | BLOCK | n/a (opt-in, not requested)]   <!-- deterministic slice only; from .aris/forensics/gate.json — a WARN's open obligations MUST be listed in this report, never silently passed -->
 **Date**: [today]
 

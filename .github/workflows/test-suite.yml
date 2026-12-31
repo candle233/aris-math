@@ -18,6 +18,7 @@ on:
       - 'agents/**'
       - 'mcp-servers/**'
       - 'skills/**'
+      - 'plugins/**'
       - 'templates/**'
       - 'docs/**'
       - 'README.md'
@@ -25,13 +26,14 @@ on:
       - 'AGENT_GUIDE.md'
       - '.github/workflows/test-suite.yml'
   push:
-    branches: [main]
+    branches: [main, math]
     paths:
       - 'tools/**'
       - 'tests/**'
       - 'agents/**'
       - 'mcp-servers/**'
       - 'skills/**'
+      - 'plugins/**'
       - 'templates/**'
       - 'docs/**'
       - 'README.md'
@@ -54,8 +56,27 @@ jobs:
         with:
           python-version: '3.x'
       - name: Install test dependencies
-        run: python -m pip install pytest httpx -r tools/requirements-codex-policy-audit.txt
+        run: python -m pip install pytest httpx pymupdf -r tools/requirements-codex-policy-audit.txt
       - name: Show bash version (the macOS leg must be 3.2.x)
         run: bash --version | head -1
       - name: Run full test suite
         run: python -m pytest tests/ -q
+
+  compact-uniform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: c44e0c8ee63ca166450922a373c7409c5d26b00b  # v4.19.0
+          path: mathlib
+          persist-credentials: false
+      - name: Install elan without a global default
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Compile CompactUniform and check its transitive axioms
+        run: python3 tools/check_compact_uniform.py mathlib --fetch-cache

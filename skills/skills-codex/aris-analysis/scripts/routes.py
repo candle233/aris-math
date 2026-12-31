@@ -5,7 +5,7 @@ import json
 import re
 import sys
 
-ID = re.compile(r"[A-Za-z0-9_.-]+@[1-9][0-9]*")
+ID = re.compile(r"[\w.-]+@[1-9][0-9]*")
 
 
 def require(condition, message):
@@ -78,6 +78,113 @@ def cycle(nodes, edges):
     return []
 
 
+def grounding(rows, ctx, changes=(), blocked=None):
+    """Least fixed point of reviewed routes. A cycle supplies no initial facts.
+
+    No file IO here. The Wiki additionally checks the current receipts and pages
+    and passes stale IDs in blocked. Bare JSONL only describes a snapshot.
+    """
+    invalid = dict(blocked or {})
+    for key in changes:
+        if key == ctx:
+            invalid.update({k: "context changed" for k, r in rows.items() if r["ctx"] == ctx})
+        else:
+            invalid[key] = "changed"
+    paths = defaultdict(list)
+    proofs = defaultdict(list)
+    negative = defaultdict(list)
+    goals = {}
+    for key, row in rows.items():
+        if row["ctx"] != ctx:
+            continue
+        if row["kind"] == "goal":
+            goals[key] = row
+        elif row["kind"] == "route" and not row.get("archived"):
+            paths[row["head"]].append(key)
+        elif row["kind"] == "evidence" and row.get("stage") == "reviewed":
+            if row["sign"] == "-":
+                if key not in invalid:
+                    negative[row["target"]].append(key)
+            elif row.get("route"):
+                proofs[row["route"]].append(key)
+
+    live = {}
+    failures = {}
+    for goal, row in goals.items():
+        if goal in invalid:
+            failures[goal] = invalid[goal]
+        elif row.get("superseded_by"):
+            failures[goal] = "superseded by " + row["superseded_by"]
+        elif negative[goal]:
+            failures[goal] = "direct counterexample"
+        elif row.get("status") == "refuted":
+            failures[goal] = "counterexample requires recheck"
+        elif row.get("status", "verified") != "verified":
+            failures[goal] = row["status"]
+        for rid in paths[goal]:
+            live[rid] = [k for k in proofs[rid] if k not in invalid]
+            if rid in invalid:
+                failures[rid] = invalid[rid]
+            elif not live[rid]:
+                failures[rid] = "; ".join(invalid[k] for k in proofs[rid]) or "no route review"
+
+    # Only enqueue an audited route after every premise has a grounded witness.
+    waiting = defaultdict(list)
+    remaining = {}
+    ready = []
+    for rid in live:
+        route = rows[rid]
+        if rid in failures or route["head"] in failures:
+            continue
+        remaining[rid] = len(route["needs"])
+        if not remaining[rid]:
+            ready.append(rid)
+        for sub in route["needs"]:
+            waiting[sub].append(rid)
+
+    def derive(exclude=None):
+        witness = {}
+        pending = remaining.copy()
+        queue = ready.copy()
+        for rid in queue:
+            head = rows[rid]["head"]
+            if head != exclude and head not in witness:
+                witness[head] = rid
+                for other in waiting[head]:
+                    pending[other] -= 1
+                    if not pending[other]:
+                        queue.append(other)
+        return witness
+
+    witness = derive()
+    result = {}
+    for goal in goals:
+        choices = []
+        independent = None
+        for rid in paths[goal]:
+            route = rows[rid]
+            missing = [g for g in route["needs"] if g not in witness]
+            reason = failures.get(goal) or failures.get(rid)
+            if missing and not reason:
+                reason = "unresolved premises: " + ", ".join(missing)
+            # A backup route must justify its premises without the headline
+            # itself, even when a separate, grounded proof of the headline exists.
+            if not reason and rid != witness.get(goal) and route["needs"]:
+                if independent is None:
+                    independent = derive(exclude=goal)
+                if any(g not in independent for g in route["needs"]):
+                    reason = "circular reliance on " + goal
+            choices.append({"id": rid, "name": route["name"], "needs": route["needs"],
+                            "grounded": not reason, "reason": reason,
+                            "unresolved": missing, "evidence": proofs[rid],
+                            "live_evidence": live[rid]})
+        result[goal] = {"grounded": goal in witness, "witness": witness.get(goal),
+                        "reason": failures.get(goal) or (None if goal in witness else
+                                  "no grounded route"), "counterexamples": negative[goal],
+                        "routes": choices}
+    return result
+
+
 def inspect(rows, ctx, goal, changes, limit):
     check_ref(rows, ctx, ctx, "context")
     check_ref(rows, goal, ctx, "goal")
@@ -102,7 +209,9 @@ def inspect(rows, ctx, goal, changes, limit):
             head = r.get("head")
             check_ref(rows, head, ctx, "goal")
             req = r.get("needs")
-            require(isinstance(req, list) and req, err)
+            require(isinstance(req, list) and (req or r.get("direct") is True), err)
+            if r.get("archived"):
+                continue
             routes[head].add(key)
             for sub in req:
                 check_ref(rows, sub, ctx, "goal")
@@ -115,6 +224,9 @@ def inspect(rows, ctx, goal, changes, limit):
             if kind == "evidence":
                 require(r.get("sign") in ("+", "-") and r.get("stage") in
                         ("reviewed", "withdrawn", "candidate") and r.get("detail"), err)
+                if "route" in r:
+                    check_ref(rows, r["route"], ctx, "route")
+                    require(r["sign"] == "+" and rows[r["route"]]["head"] == target, err)
                 evidence[target].add(key)
             else:
                 require(r.get("outcome") and r.get("retry_if"), err)
@@ -160,7 +272,9 @@ def inspect(rows, ctx, goal, changes, limit):
         paths.append({"id": rid, "needs": [summary(g) for g in take(rid, needed)],
                       "changed_dependency": rid in changed_routes or any(g in affected for g in needed),
                       "conflict_or_negative": any(state(g) in ("CONFLICT", "REFUTED") for g in needed)})
+    snapshot = grounding(rows, ctx, changes)[goal]
     result = {
+        "snapshot_witness": snapshot["witness"],
         "context": ctx, "goal": summary(goal), "origin_only": take("derived_from", parents[goal]),
         "notes": take("notes", notes[goal]), "routes": paths,
         "cycle_in_possible_routes": bool(found_cycle), "cycle_example": found_cycle[:limit],

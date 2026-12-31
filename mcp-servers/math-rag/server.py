@@ -26,7 +26,7 @@ from tools.math_rag.schema import StoreSeparationError  # noqa: E402
 from tools.math_rag.store import KnowledgeStore  # noqa: E402
 
 SERVER_NAME = os.environ.get("MATH_RAG_SERVER_NAME", "math-rag")
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.2.0"
 DEFAULT_DB_PATH = os.environ.get("MATH_RAG_DB", ".aris/knowledge/math_kb.sqlite")
 
 _stdio_initialized = False
@@ -96,6 +96,11 @@ def tool_error(request_id: Any, message: str) -> dict[str, Any]:
     }
 
 
+OBJECT_ID_SCHEMA = {
+    "type": "string",
+    "description": "Version-specific object ID or full reference returned by kb_search (doc@revision/id#content_sha256).",
+}
+
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "kb_ingest",
@@ -112,7 +117,7 @@ TOOLS: list[dict[str, Any]] = [
                 "edition": {"type": "string"},
                 "domains": {"type": "array", "items": {"type": "string"}},
                 "parser": {"type": "string", "enum": ["auto", "pymupdf", "pypdf", "pdfplumber", "mineru", "docling"]},
-                "max_pages": {"type": "integer"},
+                "max_pages": {"type": "integer", "minimum": 1},
                 "update": {"type": "boolean"},
             },
             "required": ["path"],
@@ -143,7 +148,7 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "object_id": {"type": "string"},
+                "object_id": OBJECT_ID_SCHEMA,
                 "db_path": {"type": "string"},
                 "include_source_page": {"type": "boolean"},
             },
@@ -156,7 +161,7 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "object_id": {"type": "string"},
+                "object_id": OBJECT_ID_SCHEMA,
                 "db_path": {"type": "string"},
                 "max_bytes": {"type": "integer"},
             },
@@ -169,7 +174,7 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "object_id": {"type": "string"},
+                "object_id": OBJECT_ID_SCHEMA,
                 "db_path": {"type": "string"},
                 "depth": {"type": "integer"},
                 "direction": {"type": "string", "enum": ["in", "out", "both"]},
@@ -183,8 +188,11 @@ TOOLS: list[dict[str, Any]] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "object_id": {"type": "string"},
-                "model_context": {"type": "object"},
+                "object_id": OBJECT_ID_SCHEMA,
+                "model_context": {
+                    "type": "object",
+                    "description": "Predicate names mapped to statuses or bound facts with status, subject, scope and any limit. One-way implications require matching bindings.",
+                },
                 "target_quantifiers": {"type": "array", "items": {"type": "string"}},
                 "target_statement": {"type": "string"},
                 "db_path": {"type": "string"},
@@ -194,11 +202,11 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "kb_verify_source",
-        "description": "Verify a stored mathematical object's wording, page/line anchor, and source file SHA-256 against the verbatim snapshot and disk file.",
+        "description": "Check full extracted text, locator, active revision and disk SHA-256. Review OCR, numbering and meaning manually.",
         "inputSchema": {
             "type": "object",
             "properties": {
-                "object_id": {"type": "string"},
+                "object_id": OBJECT_ID_SCHEMA,
                 "mark_checked": {"type": "boolean"},
                 "db_path": {"type": "string"},
             },

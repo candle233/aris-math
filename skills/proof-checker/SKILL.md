@@ -639,28 +639,77 @@ to an **honest** claim status:
 
 | Audit outcome (`PROOF_AUDIT.json` verdict + Phase 1.5 counterexamples) | `--status` |
 |---|---|
-| `verdict=PASS` / `all_proofs_complete`, no flagged imports | `verified` |
+| Accepted cross-family `verdict=PASS` / `all_proofs_complete`, no flagged imports | `verified` |
+| Same-family or provisional review, including a provisional PASS | `unproven` |
 | proof closes but rests on a flagged `[unverified-axiom]` / imported result | `sound-modulo-imports` |
-| counterexample found (Phase 1.5) **or** reviewer judged the statement false | `refuted` |
+| Independently accepted counterexample to this exact statement under its assumptions | `refuted` |
 | open gap (unresolved FATAL/CRITICAL / UNJUSTIFIED, no counterexample) | `unproven` |
 
 Never invent a status: a plain proof gap is `unproven` — never `refuted` (which
 asserts falsity) and never `verified`/`drafted`. Then record (idempotent):
 
 ```bash
-python3 "$WIKI_SCRIPT" add_claim research-wiki/ \
-  --slug "<stable-theorem-id, e.g. thm-main-ub>" --name "<theorem headline>" \
-  --status "<mapped status>" --provenance "<trace_path from PROOF_AUDIT.json>" \
-  --statement "<canonical theorem statement>" \
-  --scope "<what it does NOT say; any flagged imports>" \
-  --evidence "<PROOF_AUDIT.json verdict + counterexample / obligation pointers>" \
-  --update-on-exist \
-  || echo "WARN: add_claim failed for <slug> (audit unaffected; fix wiki/status and re-run)" >&2
+python3 "$WIKI_SCRIPT" add_claim research-wiki/ --slug "<stable-theorem-id>" \
+  --name "<heading>" --version 1 --status "<mapped status>" \
+  --provenance "<run>/<stable-theorem-id>.json" --statement "<exact statement>" \
+  --scope "<exact hypotheses and domain>" --evidence "<audit pointers>" --update-on-exist \
+  || echo "WARN: add_claim failed, reopen the Wiki entry before reuse" >&2
 ```
 
-`--update-on-exist` lets a re-audit refresh a claim's status (an `unproven` claim
-becomes `verified` once the gap closes). `--provenance` is the honesty receipt (the
-`trace_path`); never omit it.
+For `verified` or `refuted`, first write a per-claim receipt in the run.
+Bind the exact statement, scope, status and version, and point to the actual
+nonempty audit record relative to the receipt. Example for a reviewed route:
+
+```json
+{"target":"thm-main-ub@1","statement":"X <= Y","scope":"compact K","status":"verified",
+ "routes":[{"name":"estimate","needs":["lemma@1"],"trace":"review-estimate.md"}]}
+```
+
+Register premises first. Include only independently reviewed routes. Use
+`needs: []` for a self-contained proof. For `refuted` replace `routes` with
+`"counterexample":"counterexample.md"` and preserve the full witness.
+A gap, an unconfirmed objection or a failed premise leaves the claim
+`unproven`. Keep original files immutable. Increment `--version` for any
+statement or scope change. The paper audit remains separate. On continuation,
+run `check_claim` with the exact statement and scope before citing a proof.
+
+#### Opt-in Math Loop handoff
+
+For an explicit Math Loop request, use the one-claim protocol below in place of
+the standalone receipt example. Run the same proof-checker phases and reviewer
+selection. Open the run's `handoff.json` and preserve an immutable copy of the
+actual proof inputs in the audit directory. Review exactly `audit_target.goal`
+under `audit_target.context`. Inspect all cited originals, quantified domains,
+counterexamples, imports and each route's rule. A missing item or truncated
+handoff leaves the obligation open. Never use the mutable status projection as
+an audited proof file.
+
+* Emit a separate `PROOF_AUDIT.json` with the real reviewer identity, thread or
+  agent ID in `thread_id`, complete coverage and current input hashes per the
+  submission artifact below. Set `details.theorems_audited` to 1 only for a
+  complete single-claim review. Copy the whole `audit_target` unchanged into
+  `details.math_loop`. Put the receipt object above in `details.wiki_claim`.
+  Every route trace must be the original response under `trace_path`, relative
+  to the audit directory. A shared premise must have its own matching audit.
+* Only cross-family accepted `PASS` with all obligations closed can support
+  `verified`. For a reviewed refutation retain the exact counterexample in an
+  accepted cross-family `FAIL` audit. A failed proof alone leaves the claim
+  `unproven`. For a completed provisional or rejected review, replace routes
+  with a single `trace` path, record `unproven` and leave acceptance unchanged.
+  Missing or unavailable review keeps the run pending. No model self-assessment,
+  numerical check or partial Lean build authorizes a Wiki upgrade.
+* If the Wiki is active, use the same `add_claim` call with the exact version,
+  scope and statement and `--provenance "<run>/PROOF_AUDIT.json"`. Check the
+  binding before returning the Wiki ID and source paths to the research run.
+
+```bash
+python3 "$WIKI_SCRIPT" check_claim research-wiki/ "<slug>@<version>" --handoff "$HANDOFF"
+```
+
+Use the Math driver resolved by the caller to link the exact goal with
+`--run "$RUN" link --event "$EVENT" --node "$GOAL" --wiki-goal "$WIKI_GOAL"`.
+Return the actual review outcome, including any recheck reason. The driver
+revalidates files and dependencies on each read. It never emits a proof verdict.
 
 ## Deep-Fix Mode (opt-in)
 
@@ -762,6 +811,10 @@ The artifact conforms to the schema in `shared-references/assurance-contract.md`
   "verdict":          "PASS | WARN | FAIL | NOT_APPLICABLE | BLOCKED | ERROR",
   "reason_code":      "all_proofs_complete | minor_gaps | critical_gap | no_theorems | ...",
   "summary":          "One-line human-readable verdict summary.",
+  "audit_scope": {
+    "required_inputs": ["main.tex", "sections/4.theory.tex"],
+    "exceptions": {}
+  },
   "audited_input_hashes": {
     "main.tex":                 "sha256:...",
     "sections/4.theory.tex":    "sha256:..."
@@ -853,10 +906,14 @@ Field semantics:
 
 ### `audited_input_hashes` scope
 
-Hash the **declared input set** actually reviewed — the theorem-bearing
-`.tex` files passed into this invocation — not a repo-wide union and not
-the reviewer's self-reported opened subset. The external verifier rehashes
-these entries; any mismatch flags `STALE`.
+Before a submission audit, resolve `$AUDIT_VERIFIER` per the integration
+contract §2 and run `bash "$AUDIT_VERIFIER" paper/ --manifest-only`. Screen
+every path in `paper/.aris/audit-input-manifest.json` even for `NOT_APPLICABLE`.
+Include all required paths and related proof sources in
+`audit_scope.required_inputs`. Hash only what was actually examined. Record
+omissions in `audit_scope.exceptions` as path → reason and emit `BLOCKED`
+for incomplete review. Preserve the trace and covered hashes. See
+`shared-references/assurance-contract.md` for the coverage rules.
 
 **Path convention** (must match `verify_paper_audits.sh`): keys are
 **paths relative to the paper directory** (no `paper/` prefix — the

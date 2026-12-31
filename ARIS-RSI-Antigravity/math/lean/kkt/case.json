@@ -1,0 +1,12 @@
+{
+  "case": "kkt",
+  "ctx": "BOX@1",
+  "goal": "KKT@1",
+  "goal_sha256": "c96b1b9393ff4d8b09ab33bfde6dbc6a41c1127f8828605679289e1035e65655",
+  "ctx_sha256": "553149160a9d31539473dcf7afff95d3bf51b69e685ce27bf4cc98443f7ec187",
+  "spec_sha256": "0916da29e1da04dc31de32d3eeda0f9a097dddec56daff30271e318d7c0aadb5",
+  "profile": "mathlib",
+  "relation": "direct",
+  "polarity": "+",
+  "coverage": "有限维可分严格凸二次规划中，存在给定可行 KKT 证书可推出唯一最优。未证明证书存在、求解器实现或组合收益。"
+}

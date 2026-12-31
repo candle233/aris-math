@@ -29,6 +29,9 @@ Usage:
     python3 research_wiki.py sync <wiki_root> --arxiv-ids id1,id2,id3
     python3 research_wiki.py sync <wiki_root> --from-file ids.txt
 
+    # Always recheck a claim before reuse:
+    python3 research_wiki.py check_claim <wiki_root> thm-main@2 --scope "..."
+
     # Claim layer (PROVE/JUDGE output ledger):
     python3 research_wiki.py add_claim <wiki_root> --slug b1-main-ub \
         --name "..." --status sound-modulo-imports --provenance <run path> \
@@ -292,6 +295,11 @@ def rebuild_query_pack(wiki_root: str, max_chars: int = 8000):
             flat = raw.strip()[:600]
             if flat:
                 brief_section = f"## Project Direction\n{flat}\n"
+
+    summaries = _claim_summaries(root)
+    if summaries:
+        lines = "\n".join("- " + summary for summary in summaries.values())[:900]
+        sections.append(f"## Claims (snapshot only, rerun check_claim before reuse)\n{lines}\n")
 
     # 2. Gap map (1200 chars)
     gap_path = root / "gap_map.md"
@@ -685,7 +693,7 @@ def _read_wiki_text(path: Path) -> str:
         )
 
 
-def _read_edges(edges_path: Path) -> list[dict]:
+def _read_edges(edges_path: Path, *, proof=False) -> list[dict | None]:
     """Read graph/edges.jsonl, skipping lines that are not usable edge records.
 
     The file is append-only and may be hand-edited or left with a partial
@@ -694,20 +702,32 @@ def _read_edges(edges_path: Path) -> list[dict]:
     edge object (a list, string, null, ...) and objects missing the
     from/to/type fields every reader dereferences.
     """
+    def fields(pairs):
+        row = dict(pairs)
+        if proof and len(row) != len(pairs):
+            raise ValueError("duplicate edge key")
+        return row
+
     edges = []
     if not edges_path.exists():
-        return edges
-    for line in _read_wiki_text(edges_path).splitlines():
+        return [None] if proof else edges
+    text = edges_path.read_text(encoding="utf-8-sig") if proof else _read_wiki_text(edges_path)
+    for line in text.splitlines():
         if not line.strip():
             continue
         try:
-            record = json.loads(line)
-        except json.JSONDecodeError:
-            continue
+            record = json.loads(line, object_pairs_hook=fields)
+        except ValueError:
+            record = None
         if isinstance(record, dict) and all(
-            isinstance(record.get(field), str) for field in ("from", "to", "type")
+            isinstance(record.get(field), str) and (not proof or record[field].strip())
+            for field in ("from", "to", "type")
         ):
             edges.append(record)
+        elif proof:
+            # Discovery readers tolerate damaged lines. Proof eligibility must
+            # not silently discard a possibly relevant dependency.
+            edges.append(None)
     return edges
 
 
@@ -979,12 +999,75 @@ def ingest_paper(wiki_root: str, *, arxiv_id: str = "", title: str = "",
     return page_path
 
 
+def _ledger(root):
+    # Lazy so paper-only installations and manually copied paper helpers still work.
+    try:
+        if __package__:
+            from .claim_ledger import Ledger
+        else:
+            from claim_ledger import Ledger
+    except (ImportError, FileNotFoundError) as exc:
+        raise RuntimeError("Claim review needs claim_ledger.py and the aris-analysis scripts "
+                           "from the same ARIS checkout") from exc
+    return Ledger(root)
+
+
+def check_claim(wiki_root, goal, *, changed=(), scope=None, statement=None, audit_target=None):
+    """Read the live receipts again, even if the generated Wiki index looks current."""
+    root = Path(wiki_root)
+    ledger = _ledger(root)
+    if audit_target is None and goal.split("@", 1)[0] not in ledger.latest:
+        legacy = ledger.legacy_report(goal)
+        if legacy:
+            return legacy
+    result = ledger.report(goal, _read_edges(root / "graph" / "edges.jsonl", proof=True),
+                           changed, scope, statement)
+    if audit_target is not None:
+        if __package__:
+            from .math_loop.proof import check_handoff
+        else:
+            from math_loop.proof import check_handoff
+        return check_handoff(result, goal, audit_target)
+    return result
+
+
+def migrate_claims(wiki_root, *, apply=False, rollback=False):
+    """Preview by default. Only manage the legacy review queue, never pages."""
+    return _ledger(wiki_root).migrate(apply=apply, rollback=rollback)
+
+
+def _claim_summaries(root):
+    if not (root / "graph" / "claims.jsonl").exists():
+        return {}
+    ledger = _ledger(root)
+    states = ledger.evaluate(_read_edges(root / "graph" / "edges.jsonl", proof=True))
+    result = {}
+    for slug, key in ledger.latest.items():
+        state = states[key]
+        valid = [r["id"] for r in state["routes"] if r["reusable"]]
+        if (valid or state["current"] == "refuted") and not state["binding_sha256"]:
+            summary = "legacy receipt only, review required for Math Loop"
+        elif valid:
+            summary = "reusable via " + ", ".join(valid)
+        elif state["counterexamples"] and state["reason"] == "direct counterexample":
+            summary = "refuted by " + ", ".join(state["counterexamples"])
+        else:
+            summary = "review required: " + state["reason"]
+            if state["obligations"]:
+                summary += " (open: " + ", ".join(state["obligations"]) + ")"
+        failed = [r["id"] for r in state["routes"] if not r["reusable"]]
+        if failed:
+            summary += " (recheck " + ", ".join(failed) + ")"
+        result[slug] = f"{key} · {summary}"
+    return result
+
+
 _CLAIM_STATUSES = {
     "drafted",                 # written, not yet adversarially reviewed
     "unproven",                # audited; proof has an open gap (not closed, not falsified)
     "sound-modulo-imports",    # proof closes modulo flagged [unverified-axiom] imports
     "verified",                # passed cross-model acquittal, imports discharged
-    "refuted",                 # a counterexample / jury falsified it
+    "refuted",                 # reviewed counterexample for the exact claim
     "retracted",               # withdrawn (e.g. superseded by a corrected claim)
 }
 
@@ -1007,13 +1090,13 @@ def _claim_slugify(name: str, slug: str = "") -> str:
 
 def _render_claim_page(slug: str, name: str, description: str, status: str,
                        provenance: str, statement: str, scope: str,
-                       evidence: str, tags: list[str]) -> str:
+                       evidence: str, tags: list[str], goal_id: str) -> str:
     """Render a claims/<slug>.md page following the research-wiki schema.
 
     Mirrors ``_render_paper_page``: ``---`` frontmatter block then body
     sections. ``node_type: claim`` distinguishes the node kind; ``status``
-    is one of ``_CLAIM_STATUSES``; ``provenance`` points at the PROVE/JUDGE
-    run directory that produced the claim (the honesty receipt).
+    is one of ``_CLAIM_STATUSES``. Reviewed claims point to the per-claim
+    JSON receipt in the originating proof run.
     """
     lines = ["---"]
     lines.append("type: claim")
@@ -1021,6 +1104,7 @@ def _render_claim_page(slug: str, name: str, description: str, status: str,
     lines.append(f"name: {_yaml_quote(name)}")
     lines.append(f"description: {_yaml_quote(description)}")
     lines.append("node_type: claim")
+    lines.append(f"goal: {goal_id}")
     lines.append(f"status: {status}")
     lines.append(f"provenance: {_yaml_quote(provenance)}")
     lines.append("tags: [" + ", ".join(_yaml_quote(t) for t in tags) + "]")
@@ -1030,7 +1114,7 @@ def _render_claim_page(slug: str, name: str, description: str, status: str,
     lines.append("")
     lines.append(f"# {name}")
     lines.append("")
-    lines.append(f"**status:** `{status}`")
+    lines.append(f"**Historical status:** `{status}` · Recheck `{goal_id}` with `check_claim` before use.")
     lines.append("")
     lines.append("## Statement")
     lines.append(statement.strip() if statement.strip() else "_TODO: formal statement._")
@@ -1050,7 +1134,7 @@ def _render_claim_page(slug: str, name: str, description: str, status: str,
 
 
 def add_claim(wiki_root: str, slug: str, name: str, *, description: str = "",
-              status: str = "drafted", provenance: str = "",
+              status: str = "drafted", provenance: str = "", version: int | None = None,
               statement: str = "", scope: str = "", evidence: str = "",
               tags: list[str] | None = None,
               addresses: list[str] | None = None,
@@ -1063,7 +1147,8 @@ def add_claim(wiki_root: str, slug: str, name: str, *, description: str = "",
 
     The claim layer is the PROVE/JUDGE output ledger: every theorem/headline
     becomes a node with an HONEST ``status`` (one of ``_CLAIM_STATUSES``) and a
-    ``provenance`` pointer to the run directory. Mirrors ``ingest_paper``:
+    ``provenance`` pointer to the review receipt for verified/refuted claims.
+    A receipt binds target, statement, scope and route traces (see docs/MATH_REUSE.md).
       - writes claims/<slug>.md from the schema above
       - dedups by slug (``update_on_exist=False`` skips an existing page)
       - records typed edges into graph/edges.jsonl via ``add_edge``:
@@ -1132,9 +1217,14 @@ def add_claim(wiki_root: str, slug: str, name: str, *, description: str = "",
                   f"raw text preserved in graph/quarantine.log for review.",
                   file=sys.stderr)
 
-    rendered = _render_claim_page(slug, name, description, status, provenance,
-                                  statement, scope, evidence, tags)
-    page_path.write_text(rendered, encoding="utf-8")
+    ledger = _ledger(root)
+    goal, depends_on = ledger.prepare(slug, name, version, status, statement, scope,
+                                      str(provenance), evidence, depends_on)
+    if status in ("verified", "refuted") and not evidence:
+        evidence = f"See review receipt for {goal['id']} in the provenance field."
+    rendered = _render_claim_page(slug, name, description, status, str(provenance),
+                                  goal["statement"], goal["scope"], evidence, tags, goal["id"])
+    ledger.save(goal, page_path, rendered)
 
     # Wire edges. Reuse add_edge so dedup, evidence quarantine, and the JSONL
     # format are all identical to paper/idea edges.
@@ -1814,6 +1904,7 @@ def rebuild_index(wiki_root: str) -> None:
     lines = ["# Research Wiki Index", "",
              "_Auto-generated by `research_wiki.py rebuild_index`. Do not edit._", ""]
 
+    summaries = _claim_summaries(root)
     for subdir, header in [("papers", "Papers"), ("ideas", "Ideas"),
                             ("experiments", "Experiments"), ("claims", "Claims")]:
         d = root / subdir
@@ -1830,6 +1921,10 @@ def rebuild_index(wiki_root: str) -> None:
             # Surface the claim's honesty status inline (papers have no status).
             status = meta.get("status", "")
             suffix = f" ({year})" if year else (f" [{status}]" if status else "")
+            if subdir == "claims":
+                if status in ("verified", "refuted"):
+                    suffix = f" [history: {status}]"
+                suffix += " · " + summaries.get(f.stem, "review required: no versioned receipt")
             href = urllib.parse.quote(f.relative_to(root).as_posix())
             entries.append(f"- [`{node_id}`]({href}) — {title}{suffix}")
         if entries:
@@ -1913,6 +2008,20 @@ def main():
     p_ing.add_argument("--update-on-exist", action="store_true",
                        help="Overwrite an existing page instead of skipping (default: skip)")
 
+    p_migrate = subparsers.add_parser("migrate_claims", help="Preview or manage legacy review queue")
+    p_migrate.add_argument("wiki_root")
+    mode = p_migrate.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true")
+    mode.add_argument("--rollback", action="store_true")
+
+    p_check = subparsers.add_parser("check_claim", help="Recheck versioned routes and original evidence")
+    p_check.add_argument("--handoff", type=Path, help="Require the exact Math Loop handoff.json")
+    p_check.add_argument("wiki_root")
+    p_check.add_argument("goal", help="slug or exact slug@version")
+    p_check.add_argument("--changed", action="append", default=[], help="Treat this versioned ID as changed")
+    p_check.add_argument("--scope", help="Require this exact set of assumptions and scope")
+    p_check.add_argument("--statement", help="Require this exact statement")
+
     # add_claim — create a claim node (PROVE/JUDGE output ledger)
     p_claim = subparsers.add_parser("add_claim",
                                     help="Create (or update) a claims/<slug>.md node")
@@ -1923,13 +2032,14 @@ def main():
                          help="Human-readable claim name/headline")
     p_claim.add_argument("--description", default="",
                          help="One-line description for the index/frontmatter")
+    p_claim.add_argument("--version", type=int, help="Positive revision, defaults to the current one")
     p_claim.add_argument("--status", default="drafted",
                          help="One of: " + ", ".join(sorted(_CLAIM_STATUSES)))
     p_claim.add_argument("--provenance", default="",
-                         help="Run directory that produced this claim (honesty receipt)")
+                         help="Path to per-claim JSON review receipt for verified/refuted")
     p_claim.add_argument("--statement", default="", help="Formal statement (body)")
     p_claim.add_argument("--scope", default="",
-                         help="Honest scope: what the claim does NOT say / banned wordings")
+                         help="Exact hypotheses, domain and limits of the claim")
     p_claim.add_argument("--evidence", default="",
                          help="Evidence chain: obligations, verdicts, provenance pointers")
     p_claim.add_argument("--tags", default="", help="Comma-separated tag list")
@@ -2036,18 +2146,46 @@ def main():
                      authors=authors, year=args.year, venue=args.venue,
                      doi=args.doi, thesis=args.thesis, tags=tags,
                      update_on_exist=args.update_on_exist)
+    elif args.command == "migrate_claims":
+        try:
+            result = migrate_claims(args.wiki_root, apply=args.apply, rollback=args.rollback)
+        except (ValueError, OSError, KeyError, TypeError, RuntimeError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif args.command == "check_claim":
+        try:
+            target = None
+            if args.handoff:
+                if __package__:
+                    from .claim_ledger import routes
+                else:
+                    from claim_ledger import routes
+                data = json.loads(args.handoff.read_text(encoding="utf-8-sig"), object_pairs_hook=routes.unique_keys)
+                target = data["audit_target"]
+                if not isinstance(target, dict):
+                    raise ValueError("missing proof handoff")
+            result = check_claim(args.wiki_root, args.goal, changed=args.changed,
+                                 scope=args.scope, statement=args.statement, audit_target=target)
+        except (ValueError, OSError, KeyError, TypeError, RuntimeError) as exc:
+            print(json.dumps({"reusable": False, "error": str(exc)}, ensure_ascii=False))
+            sys.exit(2)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        sys.exit(0 if result["reusable"] else 1)
     elif args.command == "add_claim":
         def _split(s: str) -> list[str]:
             return [x.strip() for x in s.split(",") if x.strip()]
-        add_claim(args.wiki_root, args.slug, args.name,
-                  description=args.description, status=args.status,
-                  provenance=args.provenance, statement=args.statement,
-                  scope=args.scope, evidence=args.evidence,
-                  tags=_split(args.tags),
-                  addresses=_split(args.addresses), extends=_split(args.extends),
-                  uses=_split(args.uses), depends_on=_split(args.depends_on),
-                  refutes=_split(args.refutes),
-                  update_on_exist=args.update_on_exist)
+        try:
+            add_claim(args.wiki_root, args.slug, args.name,
+                      description=args.description, status=args.status, version=args.version,
+                      provenance=args.provenance, statement=args.statement,
+                      scope=args.scope, evidence=args.evidence,
+                      tags=_split(args.tags),
+                      addresses=_split(args.addresses), extends=_split(args.extends),
+                      uses=_split(args.uses), depends_on=_split(args.depends_on),
+                      refutes=_split(args.refutes),
+                      update_on_exist=args.update_on_exist)
+        except (RuntimeError, ValueError, OSError) as exc:
+            parser.error(str(exc))
     elif args.command == "upsert_idea":
         def _spliti(s: str) -> list[str]:
             return [x.strip() for x in s.split(",") if x.strip()]

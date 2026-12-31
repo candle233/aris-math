@@ -35,6 +35,7 @@ def _csv_list(val: str | None) -> list[str]:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    ref_help = "Version-specific object ID or full reference from search (doc@revision/id#content_sha256)"
     p = argparse.ArgumentParser(
         prog="math-rag",
         description="ARIS-Math External Mathematical Knowledge Base & Theorem-Level Hybrid RAG CLI",
@@ -77,26 +78,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_srch.add_argument("--graph", action="store_true", help="Attach 1-hop dependency graph per hit")
 
     p_get = sub.add_parser("get", help="Fetch full structured math object by ID")
-    p_get.add_argument("object_id", help="Math object ID")
+    p_get.add_argument("object_id", help=ref_help)
     p_get.add_argument("--include-page", action="store_true", help="Include stored verbatim page text")
 
     p_gr = sub.add_parser("graph", help="Fetch dependency / proof / counterexample neighborhood")
-    p_gr.add_argument("object_id", help="Root math object ID")
+    p_gr.add_argument("object_id", help=ref_help)
     p_gr.add_argument("--depth", type=int, default=1, help="Traversal depth (1..4)")
     p_gr.add_argument("--direction", default="both", choices=("in", "out", "both"))
 
     p_chk = sub.add_parser("check-assumptions", help="Check whether a theorem's assumptions & quantifiers fit a model")
-    p_chk.add_argument("object_id", help="Math object ID")
-    p_chk.add_argument("--model", required=True, help="JSON object or @path/to/model.json describing current model conditions")
+    p_chk.add_argument("object_id", help=ref_help)
+    p_chk.add_argument("--model", required=True, help="JSON object or @path. Bind facts with status, subject, scope and any limit for implications.")
     p_chk.add_argument("--target-quantifiers", default=None, help="Comma-separated target quantifier sequence (e.g. exists,forall)")
     p_chk.add_argument("--target-statement", default=None, help="Optional target claim statement for quantifier extraction")
 
-    p_ver = sub.add_parser("verify-source", help="Verify theorem excerpt against stored page snapshot and disk file SHA-256")
-    p_ver.add_argument("object_id", help="Math object ID")
+    p_ver = sub.add_parser("verify-source", help="Check the full extracted span, locator, revision and disk file SHA-256")
+    p_ver.add_argument("object_id", help=ref_help)
     p_ver.add_argument("--mark-checked", action="store_true", help="Record verification.source_checked=true when VERIFIED_EXACT")
 
     p_pkt = sub.add_parser("packet", help="Progressive-disclosure compact JSON view bounded by UTF-8 bytes")
-    p_pkt.add_argument("object_id", help="Math object ID")
+    p_pkt.add_argument("object_id", help=ref_help)
     p_pkt.add_argument("--bytes", type=int, default=4096, help="UTF-8 byte budget (default: 4096)")
 
     sub.add_parser("stats", help="Show knowledge base document/object/truncation statistics")

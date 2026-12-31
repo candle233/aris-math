@@ -435,7 +435,7 @@ NARRATIVE_REPORT.md ──► /paper-plan ──► /paper-figure ──► /pap
 ```
 
 - **设计独立：** W1–W6 均不会自动调用 `/proof-orchestrator`；W3 的投稿证明门禁仍由 `/proof-checker` 负责。
-- **跨 run 接续：** 指向旧 run 的 `next.md` / `redo.md`，只复用经审计通过的 claim 并开启新目录。
+- **跨 run 接续：** 指向旧 run 的 `next.md` / `redo.md`，只复用经审计通过的 claim 并开启新目录。用 [版本化命题复查](MATH_REUSE.md) 中的 `check_claim` 重新读取证据，记录可用路线和过期前提。
 
 ---
 

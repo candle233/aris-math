@@ -1,0 +1,33 @@
+{"id":"OPT@1","ctx":"OPT@1","kind":"context","name":"光滑标量优化","logic":"classical","assumptions":["0<h≤1, θ∈ℝ, u∈ℝ，无约束。","对任意目标族记 S_h 为最小点。下文特例 J_h=(u−h²sin(θ/h))²/2。"]}
+{"id":"T@1","ctx":"OPT@1","kind":"goal","name":"一致收敛能否传给导数","statement":"对所有光滑且关于 u 一致强凸的标量目标族，若最优解映射一致收敛到可微 S，则导数逐点收敛到 S′。","aliases":["收敛","反例"]}
+{"id":"X@1","ctx":"OPT@1","kind":"evidence","name":"振荡反例","target":"T@1","sign":"-","detail":"取另一个目标族 (u−h sin(θ/h))²/2。最优解 h sin(θ/h) 一致趋零，零点导数恒为 1。该反例针对量化了所有目标族的 T@1。","stage":"reviewed","origin":"synthetic_example"}
+{"id":"T@2","ctx":"OPT@1","kind":"goal","name":"修正版 · 导数的统一误差","statement":"只对本上下文指定的 J_h，证明 ∀h∈(0,1], sup_{θ∈ℝ}|S′_h(θ)| ≤ h。","derived_from":["T@1"],"aliases":["梯度","灵敏度","导数收敛"]}
+{"id":"L1@1","ctx":"OPT@1","kind":"goal","name":"唯一最小点","statement":"对 J_h，∀θ, S_h(θ)=h²sin(θ/h) 为唯一最小点。"}
+{"id":"E1@1","ctx":"OPT@1","kind":"evidence","name":"平方非负且零点唯一","target":"L1@1","sign":"+","detail":"对固定 h,θ，平方恰在 u=h²sin(θ/h) 时为零，其他点严格为正。","stage":"reviewed","origin":"synthetic_example"}
+{"id":"L2@1","ctx":"OPT@1","kind":"goal","name":"直接求导界","statement":"∀θ, |d(h²sin(θ/h))/dθ|≤h。"}
+{"id":"E2@1","ctx":"OPT@1","kind":"evidence","name":"微分候选","target":"L2@1","sign":"+","detail":"按链式法则检查 h cos(θ/h) 的绝对值上界，等待独立复核。","stage":"candidate","origin":"synthetic_example"}
+{"id":"L3@1","ctx":"OPT@1","kind":"goal","name":"隐式线性化与界","statement":"由 F=u−h²sin(θ/h)=0 验证 S_h 可微、∂u F=1 及 |∂θ F|≤h。"}
+{"id":"L4@1","ctx":"OPT@1","kind":"goal","name":"过强的辅助条件","statement":"对特例 J_h，最小点对 θ 恒定。"}
+{"id":"E4@1","ctx":"OPT@1","kind":"evidence","name":"端点取值不同","target":"L4@1","sign":"-","detail":"θ=0 和 θ=πh/2 处最小点分别为 0 和 h²。","stage":"reviewed","origin":"synthetic_example"}
+{"id":"R1@1","ctx":"OPT@1","kind":"route","name":"显式解求导","head":"T@2","needs":["L1@1","L2@1"]}
+{"id":"R2@1","ctx":"OPT@1","kind":"route","name":"隐式微分","head":"T@2","needs":["L1@1","L3@1"]}
+{"id":"R3@1","ctx":"OPT@1","kind":"route","name":"尝试证明为常数","head":"T@2","needs":["L1@1","L4@1"]}
+{"id":"N1@1","ctx":"OPT@1","kind":"memory","name":"量词与振荡尺度","target":"T@2","outcome":"仅依赖解的一致收敛会失败，见 X@1。","retry_if":"变体有新条件时复核。此处振幅改为 h²，直接重算导数。"}
+{"id":"C@1","ctx":"OPT@1","kind":"goal","name":"推论 · 导数趋零","statement":"对特例 J_h，S′_h 一致趋零。"}
+{"id":"R4@1","ctx":"OPT@1","kind":"route","name":"使用统一界","head":"C@1","needs":["T@2"]}
+{"id":"F0@1","ctx":"F0@1","kind":"context","name":"交易时信息集 0","logic":"classical","assumptions":["X 等概率取 ±1。初价 1，终价 1+X，无交易成本，允许借贷和卖空，|q|≤1。","选仓前信息平凡，看不到 X。"]}
+{"id":"Q0@1","ctx":"F0@1","kind":"goal","name":"持仓可行性 0","statement":"q=X 是否在选仓时可测并满足仓位上限？","aliases":["可测","持仓"]}
+{"id":"W0@1","ctx":"F0@1","kind":"evidence","name":"两状态核验","target":"Q0@1","sign":"-","detail":"同一初始信息下持仓不能依终值变化。","stage":"reviewed","origin":"synthetic_example"}
+{"id":"F1@1","ctx":"F1@1","kind":"context","name":"交易时信息集 1","logic":"classical","assumptions":["X 等概率取 ±1。初价 1，终价 1+X，无交易成本，允许借贷和卖空，|q|≤1。","选仓前可见 X，初价仍为 1。"]}
+{"id":"Q1@1","ctx":"F1@1","kind":"goal","name":"持仓可行性 1","statement":"q=X 是否在选仓时可测并满足仓位上限？","aliases":["可测","持仓"]}
+{"id":"W1@1","ctx":"F1@1","kind":"evidence","name":"两状态核验","target":"Q1@1","sign":"+","detail":"两个状态可以区分且持仓大小均为 1。","stage":"reviewed","origin":"synthetic_example"}
+{"id":"LOG@1","ctx":"LOG@1","kind":"context","name":"证据状态演示","logic":"classical","assumptions":["P 和 Q 是原子命题。以下相反记录模拟录入冲突。"]}
+{"id":"Z@1","ctx":"LOG@1","kind":"goal","name":"异或目标","statement":"P 和 Q 恰有一个成立。","bool_expr":["xor",["atom","P"],["atom","Q"]]}
+{"id":"Zp@1","ctx":"LOG@1","kind":"evidence","name":"待调查正向记录","target":"Z@1","sign":"+","detail":"模拟外部审核记录，需核对来源。","stage":"reviewed","origin":"synthetic_example"}
+{"id":"Zn@1","ctx":"LOG@1","kind":"evidence","name":"待调查反向记录","target":"Z@1","sign":"-","detail":"模拟另一外部审核记录，需核对原命题。","stage":"reviewed","origin":"synthetic_example"}
+{"id":"BAN@1","ctx":"BAN@1","kind":"context","name":"固定空间上的线性化误差","logic":"classical","assumptions":["X,Y,P 为固定实赋范空间，参数集 K⊆P 非空，固定一个 h。","A_h,A 是 X 到 Y 的有界线性同构，B_h,B 是 P 到 Y 的有界线性映射，均依赖 θ∈K。记 D_h=−A_h⁻¹B_h，D=−A⁻¹B。","对所有 θ，‖A_h⁻¹‖≤M，‖D‖≤L，‖A_h−A‖≤a，‖B_h−B‖≤b。均用算子范数。"]}
+{"id":"OP@1","ctx":"BAN@1","kind":"goal","name":"统一算子扰动界","statement":"证明 sup_{θ∈K} ‖D_h(θ)−D(θ)‖ ≤ M(b+La)。","aliases":["算子误差","线性化","T01 v2"]}
+{"id":"BOX@1","ctx":"BOX@1","kind":"context","name":"带预算与逐坐标界的严格凸二次规划","logic":"classical","assumptions":["有限指标集。变量和参数均为实数，逐项 aᵢ>0，目标 ∑(aᵢxᵢ²/2−bᵢxᵢ)，区间 lᵢ≤xᵢ≤uᵢ，总和等于 B。","给定可行 x、等式乘子 p 与非负下界和上界乘子 μ,ν，满足 aᵢxᵢ−bᵢ+p−μᵢ+νᵢ=0 和两项互补松弛。"]}
+{"id":"KKT@1","ctx":"BOX@1","kind":"goal","name":"KKT 证书与唯一最小点","statement":"在这些前提下，每个与 x 不同的可行点 y 的目标值均严格大于 x 的目标值。","aliases":["KKT","组合优化","唯一最优性"]}
+{"id":"LIFT@1","ctx":"LIFT@1","kind":"context","name":"不同实赋范空间上的算子误差","logic":"classical","assumptions":["固定 h 和参数点。P、X、X_h、Y_h 为实赋范空间，A:X_h→Y_h 为有界线性同构。","B:P→Y_h、D:P→X、I:X_h→X、R:X→X_h 均为有界线性算子。设 D_h=−A⁻¹B。"]}
+{"id":"ERR@1","ctx":"LIFT@1","kind":"goal","name":"提升后的残差误差界","statement":"证明 ‖I D_h−D‖ ≤ ‖I‖‖A⁻¹‖‖B+A R D‖ + ‖I R D−D‖，所有范数都取相应算子范数。","aliases":["提升算子","离散化","梯度一致性"]}

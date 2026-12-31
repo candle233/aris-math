@@ -463,6 +463,10 @@ The artifact conforms to the schema in `shared-references/assurance-contract.md`
   "verdict":          "PASS | WARN | FAIL | NOT_APPLICABLE | BLOCKED | ERROR",
   "reason_code":      "all_entries_keep | metadata_drift | wrong_context | hallucinated | ...",
   "summary":          "One-line human-readable verdict summary.",
+  "audit_scope": {
+    "required_inputs": ["references.bib", "main.tex", "sections/3.related.tex"],
+    "exceptions": {}
+  },
   "audited_input_hashes": {
     "references.bib":             "sha256:...",
     "main.tex":                   "sha256:...",
@@ -504,12 +508,14 @@ Field semantics:
 
 ### `audited_input_hashes` scope
 
-Hash the **declared input set** actually passed to this audit: the `.bib`
-file, `main.tex`, and every `sections/*.tex` file that supplied citation
-contexts. Do NOT hash extracted contexts from `/tmp` or other transient
-paths — if you need to stage extracted contexts, materialize them under
-`paper/.aris/` so the verifier can rehash reproducibly. Do NOT hash
-repo-wide unions or the reviewer's self-reported opened subset.
+Before a submission audit, resolve `$AUDIT_VERIFIER` per the integration
+contract §2 and run `bash "$AUDIT_VERIFIER" paper/ --manifest-only`. Screen
+every path in `paper/.aris/audit-input-manifest.json` even for `NOT_APPLICABLE`.
+Include all required paths and bibliography and saved citation contexts in
+`audit_scope.required_inputs`. Hash only what was actually examined. Record
+omissions in `audit_scope.exceptions` as path → reason and emit `BLOCKED`
+for incomplete review. Preserve the trace and covered hashes. See
+`shared-references/assurance-contract.md` for the coverage rules.
 
 When local source preflight was used, also hash the saved report and include the
 recorded SHA-256 for every candidate file that the helper hashed. A changed

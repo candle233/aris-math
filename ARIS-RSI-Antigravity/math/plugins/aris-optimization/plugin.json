@@ -1,0 +1,13 @@
+{
+  "name": "aris-optimization",
+  "version": "0.1.0",
+  "description": "优化理论研究。建立模型，检查 KKT 与对偶间隙，计算参数灵敏度、离散算子误差，构造非光滑反例。",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "ARIS Optimization",
+        "shortDescription": "优化理论、灵敏度与函数空间离散化"
+      }
+    }
+  }
+}

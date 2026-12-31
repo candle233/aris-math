@@ -1,7 +1,7 @@
 ---
 name: meta-optimize
 description: "Analyze ARIS usage logs and propose optimizations to SKILL.md files, reviewer prompts, and workflow defaults. Outer-loop harness optimization inspired by Meta-Harness (Lee et al., 2026). Use when user says \"优化技能\", \"meta optimize\", \"improve skills\", \"分析使用记录\", or wants to optimize ARIS's own harness components based on accumulated experience."
-argument-hint: "[target-skill-or-all]"
+argument-hint: "[target-skill-or-all | --research-run RUN]"
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, mcp__antigravity__antigravity, mcp__antigravity__antigravity-reply, mcp__grok__grok, mcp__grok__grok-reply, mcp__claude-review__review, mcp__claude-review__review_reply, mcp__claude-review__review_start, mcp__claude-review__review_reply_start, mcp__claude-review__review_status
 ---
 
@@ -39,10 +39,29 @@ Inspired by Meta-Harness (Lee et al., 2026): the key insight is that harness des
 
 **Not optimized**: The research artifacts themselves (papers, code, experiments). That's what the regular workflows do.
 
+## Optional public replay for math research
+
+On `--research-run RUN`, use this branch alone. Resolve `$ARIS_REPO` from
+the `repo_root` entry in `.aris/installed-skills-codex.txt` and check that the helper exists. No telemetry or hooks are required.
+
+```bash
+RSI="$ARIS_REPO/tools/meta_opt/loop_governance.py"
+python3 "$RSI" replay --root "$PWD" --run "$RUN"
+```
+
+Repeat `--run` to pool named runs. Use `propose` in place of `replay` to
+extract proposals alone. For an explicit rollback drill on one run, use
+`python3 "$RSI" rollback --root "$PWD" --run "$RUN" --changed "$NODE"`.
+Keep the private proposal and failure details in the reported project
+directory. Summarize the triggering event IDs, errors per arm, costs,
+negative control and any affected claims. Report only public synthetic
+behavior. Stop here, without staging a patch, issuing a proof verdict,
+calling a reviewer or invoking `/meta-apply`.
+
 ## Prerequisites
 
 1. **Logging must be active.** Codex mirror installs do not create Claude Code hooks. Provide `.aris/meta/events.jsonl` from a Codex-compatible event logger, an external wrapper, or a manually exported trace log before running this skill.
-2. **Sufficient data.** At least 5 complete workflow runs logged in `.aris/meta/events.jsonl`. The skill will check and warn if insufficient.
+2. **Sufficient data.** Use at least 5 recorded skill attempts for usage analysis. A completed workflow requires its own outcome record. The paired scorer can run independently.
 
 ## Workflow
 
@@ -57,40 +76,42 @@ if [ ! -f "$EVENTS_FILE" ]; then
 fi
 
 EVENT_COUNT=$(wc -l < "$EVENTS_FILE")
-SKILL_INVOCATIONS=$(grep -c '"skill_invoke"' "$EVENTS_FILE" || echo 0)
-SESSIONS=$(grep -c '"session_start"' "$EVENTS_FILE" || echo 0)
+SKILL_INVOCATIONS=$(grep -cE '"(event|tool_kind)" *: *"skill_invoke"' "$EVENTS_FILE" || true)
+SESSIONS=$(grep -cE '"event" *: *"session_start"' "$EVENTS_FILE" || true)
 
-echo "📊 Event log: $EVENT_COUNT events, $SKILL_INVOCATIONS skill invocations, $SESSIONS sessions"
+echo "📊 Event log: $EVENT_COUNT events, $SKILL_INVOCATIONS skill attempts, $SESSIONS sessions"
 
 if [ "$SKILL_INVOCATIONS" -lt 5 ]; then
-    echo "⚠️  Insufficient data (<5 skill invocations). Continue using ARIS normally and re-run later."
+    echo "⚠️  Insufficient data (<5 skill attempts). Continue using ARIS normally and re-run later."
     exit 0
 fi
 ```
 
 ### Step 1: Analyze Usage Patterns
 
-Read `.aris/meta/events.jsonl` and compute:
+Count skill attempts by `tool_kind`, falling back to `event` for legacy rows.
+Group tool successes and failures by `tool_status`. Legacy Skill and Codex
+events without status have unknown outcomes. Count slash commands by name.
+Where separate local traces support them, report recurring error categories,
+retries per run, convergence by review round, frequent parameter overrides
+and manual corrections. Mark missing evidence explicitly. Keep raw traces
+out of global logs and reviewer prompts.
 
-**Frequency analysis:**
-- Which skills are invoked most often?
-- Which slash commands do users type most?
-- What parameter overrides are most common? (These suggest bad defaults.)
+**Research outcomes and paired replay.** Use `tools/meta_opt/paired_replay.py`
+and its adjacent `README.md` in the repository. Record ordinary runs with
+`observe .aris/meta/runs.jsonl` from stdin. A proof-search timeout, a correct
+counterexample and an incomplete workflow can coexist.
 
-**Failure analysis:**
-- Which tools fail most often? In which skills?
-- What error patterns repeat? (OOM, import, compilation, timeout)
-- How many auto-debug retries per workflow run?
-
-**Convergence analysis (for auto-review-loop):**
-- Average rounds to reach threshold
-- Score trajectory shape (fast improvement? plateau? oscillation?)
-- Which review round catches the most critical issues?
-- Do users override difficulty mid-run?
-
-**Human intervention analysis:**
-- Where do users interrupt with manual prompts during workflows?
-- What manual corrections do users make most? (These indicate skill gaps.)
+Before claiming measured improvement, freeze the development set and prior
+records. Collect new held-out tasks twice in isolated sessions with memory
+off/on under the same model and budget. Keep reference answers hidden.
+Use `record PLAN OUTCOMES` for each blindly graded arm, then run
+`assess PLAN OUTCOMES`. Report each family's paired changes and denominators
+for repeated misuse, false passes, false blocks, unresolved cases, incomplete
+workflows, tokens and time. Trace which old record moved which check.
+Only `candidate_gain` supports a tentative gain on those cases. Missing data,
+regressions or an untraced change cannot support a gain. Preserve fresh
+review and human landing for every patch.
 
 **Model-delta analysis (harness diet):**
 - Has the session model or the pinned reviewer model changed since a skill's
@@ -291,6 +312,12 @@ Output a structured report:
 resolved by <patch ids> / unresolved / first recorded cycle]. (Ledger:
 `.aris/meta/bottleneck_log.jsonl`)
 
+## Research outcomes
+
+[Separate tool status, mathematical outcome and workflow completion. Give
+the replay status, per-family results, trace IDs and local plan and ledger
+paths when available. Otherwise mark the effect unmeasured.]
+
 ## Proposed Changes
 
 ### Change 1: [title]
@@ -320,6 +347,8 @@ After reviewing the report, stage approved diffs under `.aris/meta/pending/` and
 This skill does **not** apply anything directly. After the user approves specific changes from the Step-5 report:
 
 1. Write each approved change `N`'s unified diff to `.aris/meta/pending/<NN>_<skill>.diff` and append `{patch: "<NN>_<skill>.diff", target: "<corpus path>", author_model: "<executor>", advisory_screen: "pass|kill", advisory_reason: "<one line>"}` to `.aris/meta/pending/manifest.jsonl`.
+   For a measured memory gain, add `replay_plan` and `replay_outcomes`
+   paths to that row so the applier can rerun the comparison.
 2. Tell the user: *"Staged M patches. Run `/meta-apply` to judge & land them."*
 
 Backup, fresh jury-at-landing, apply, provenance stamp, and logging all happen exclusively inside [`/meta-apply`](../meta-apply/SKILL.md).
@@ -339,34 +368,25 @@ Backup, fresh jury-at-landing, apply, provenance stamp, and logging all happen e
 
 ## Event Schema Reference
 
-The log at `.aris/meta/events.jsonl` contains JSONL records with these shapes:
+Example project events in `.aris/meta/events.jsonl` follow. Omit arguments,
+tool inputs, prompt text and responses. Keep session, skill and model IDs
+local. The global log receives only day, event and coarse tool statistics.
 
 ```jsonl
-{"ts":"...","session":"...","event":"skill_invoke","skill":"auto-review-loop","args":"difficulty: hard"}
-{"ts":"...","session":"...","event":"PostToolUse","tool":"Bash","input_summary":"pdflatex main.tex"}
-{"ts":"...","session":"...","event":"spawn_agent","tool":"spawn_agent","input_summary":"review..."}
-{"ts":"...","session":"...","event":"tool_failure","tool":"Bash","input_summary":"python train.py"}
-{"ts":"...","session":"...","event":"slash_command","command":"/auto-review-loop","args":""}
-{"ts":"...","session":"...","event":"user_prompt","prompt_preview":"change difficulty to hard"}
-{"ts":"...","session":"...","event":"session_start","source":"startup","model":"claude-opus-4-6"}
-{"ts":"...","session":"...","event":"session_end"}
+{"ts":"...","session":"s1","event":"skill_invoke","tool":"Skill","tool_kind":"skill_invoke","tool_status":"success","skill":"proof-checker"}
+{"ts":"...","session":"s1","event":"tool_failure","tool":"Skill","tool_kind":"skill_invoke","tool_status":"failure","skill":"proof-checker"}
+{"ts":"...","session":"s1","event":"tool_failure","tool":"Bash","tool_kind":"tool_call","tool_status":"failure"}
+{"ts":"...","session":"s1","event":"slash_command","command":"/proof-checker"}
+{"ts":"...","session":"s1","event":"user_prompt"}
+{"ts":"...","session":"s1","event":"session_start","model":"model-v1"}
+{"ts":"...","session":"s1","event":"session_end"}
 ```
 
 ## Triggering
 
-This skill is NOT part of the standard W1→W1.5→W2→W3→W4 pipeline. It is a **maintenance workflow** with three trigger mechanisms:
-
-1. **Passive logging** (always on): Claude Code hooks record events to `.aris/meta/events.jsonl` automatically during normal usage. Zero user effort.
-
-2. **Automatic readiness check** (SessionEnd hook): When a Claude Code session ends, `check_ready.sh` counts skill invocations since the last `/meta-optimize` run. If ≥5 new invocations have accumulated, it prints a reminder:
-   ```
-   📊 ARIS has logged 8 skill runs since last optimization. Run /meta-optimize to check for improvement opportunities.
-   ```
-   This is a **suggestion only** — it does not auto-run optimization.
-
-3. **Manual trigger**: User runs `/meta-optimize` when they see the reminder or whenever they want.
-
-**After each `/meta-optimize` run**, the skill writes the current timestamp to `.aris/meta/.last_optimize` so the readiness check only counts new invocations.
+A Codex-compatible event logger or wrapper must supply these events.
+Run `/meta-optimize` manually. A wrapper may remind the user after five new
+attempts. No reminder authorizes automatic changes.
 
 ## Acknowledgements
 

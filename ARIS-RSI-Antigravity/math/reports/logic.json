@@ -1,0 +1,117 @@
+{
+  "format": "aris-lean-v1",
+  "run_id": "85db1c98f32643998c418b00db7be96a",
+  "status": "KERNEL_CHECKED",
+  "policy": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "toolchain": "leanprover/lean4:v4.19.0",
+  "steps": [
+    {
+      "argv": [
+        "lean",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "lean",
+        "--githash"
+      ],
+      "exit": 0,
+      "stdout": "6caaee842e9495688c1567e78c0e68dbb96942aa\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "lean",
+        "-j2",
+        "-o",
+        "ArisSpec.olean",
+        "ArisSpec.lean"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "lean",
+        "-j2",
+        "-o",
+        "ArisImplementation.olean",
+        "ArisImplementation.lean"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "lean",
+        "-j2",
+        "Audit.lean"
+      ],
+      "exit": 0,
+      "stdout": "ARIS_JSON {\"spec_axioms\":[],\"matches\":true,\"expected\":\"(∃ p0 p1, ¬(p0 ↔ p1)) ∧ ∃ p0 p1, ¬¬(p0 ↔ p1)\",\"declaration\":\"ArisProof.result\",\"axioms\":[\"propext\"],\"actual\":\"ArisSpec.target\"}\nArisProof.result : ArisSpec.target\n'ArisProof.result' depends on axioms: [propext]\n",
+      "stderr": ""
+    }
+  ],
+  "semantic_review": "PENDING",
+  "human_approval": null,
+  "proof_verdict": null,
+  "binding": {
+    "case": "boolean_fragment",
+    "profile": "core",
+    "atoms": {
+      "P": "p0",
+      "Q": "p1"
+    },
+    "bool_expr": [
+      "xor",
+      [
+        "atom",
+        "P"
+      ],
+      [
+        "atom",
+        "Q"
+      ]
+    ],
+    "spec_sha256": "dca8d511bda410e34d0af7155861ab452a348577fa8a655e2afc2204e7bc0376",
+    "candidate_class": "CONTINGENT",
+    "relation": "boolean_only",
+    "polarity": null
+  },
+  "proof_sha256": "cbd03be70f18f7320ddcded77359b6dac2d1f4ae6a9b34f94b1bd13fa5607222",
+  "audit_sha256": "3c1281f9bdf4b263447ddc1fb3a3edd5dbcc9c2134f64fdeddf1a462415abebc",
+  "bridge_sha256": "438a7fd04de8baf7d7b5a32562c16930fd89d1b0807d7dc8ccfa238e20608049",
+  "toolchain_sha256": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+  "translation_sha256": {
+    "logic.py": "2354771772284dc4b93607de70cbd49247bfa6dd69fc1a835c3932546e402d71",
+    "lean_logic.py": "294480cb53aa10883481c3279e7eef266b931f3b728cbe0b3ac618ca83647283"
+  },
+  "lean_version": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "lean_commit": "6caaee842e9495688c1567e78c0e68dbb96942aa",
+  "audit": {
+    "spec_axioms": [],
+    "matches": true,
+    "expected": "(∃ p0 p1, ¬(p0 ↔ p1)) ∧ ∃ p0 p1, ¬¬(p0 ↔ p1)",
+    "declaration": "ArisProof.result",
+    "axioms": [
+      "propext"
+    ],
+    "actual": "ArisSpec.target"
+  },
+  "unapproved_axioms": [],
+  "generated_sources": {
+    "ArisSpec.lean": "def ArisSpec.target : Prop := (∃ p0 p1 : Prop, (¬(p0 ↔ p1))) ∧ (∃ p0 p1 : Prop, ¬(¬(p0 ↔ p1)))\n",
+    "ArisImplementation.lean": "import ArisSpec\n\ntheorem ArisProof.result : ArisSpec.target := by\n  constructor\n  · exact ⟨False, True, by simp⟩\n  · exact ⟨False, False, by simp⟩\n"
+  },
+  "checked_class": "CONTINGENT"
+}

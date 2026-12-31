@@ -14,13 +14,14 @@ LAST_RUN_FILE="$ARIS_META_DIR/.last_optimize"
 # No log = nothing to check
 [ -f "$EVENTS_FILE" ] || exit 0
 
-# Count skill invocations. Match the full event-field key so a stray
+# Count attempts, including failed Skill calls (tool_kind) and legacy
+# events lacking tool_kind. Count each row once, so a stray
 # "skill_invoke" substring inside args/prompt values can't false-match.
 # Note: `grep -c` prints "0" then exits 1 on no match, so `... || echo 0`
 # would produce a two-line string "0\n0" that breaks the later integer
 # comparison. Use `|| true` to absorb the non-zero exit and keep the
 # captured "0" alone.
-TOTAL_SKILLS=$(grep -cE '"event": *"skill_invoke"' "$EVENTS_FILE" 2>/dev/null || true)
+TOTAL_SKILLS=$(grep -cE '"(event|tool_kind)": *"skill_invoke"' "$EVENTS_FILE" 2>/dev/null || true)
 TOTAL_SKILLS=${TOTAL_SKILLS:-0}
 
 # Check when meta-optimize was last run
@@ -36,7 +37,7 @@ if [ -f "$LAST_RUN_FILE" ]; then
     # tolerates 0+ spaces between key and value to stay compatible if that
     # ever changes.
     SINCE_LAST=$(awk -v ts="$LAST_TS" '
-        /"event": *"skill_invoke"/ {
+        /"(event|tool_kind)": *"skill_invoke"/ {
             if (match($0, /"ts": *"[^"]+"/)) {
                 event_ts = substr($0, RSTART, RLENGTH)
                 sub(/^"ts": *"/, "", event_ts)
@@ -52,7 +53,7 @@ fi
 
 # Threshold: 5 skill invocations since last optimize
 if [ "$SINCE_LAST" -ge 5 ]; then
-    echo "📊 ARIS has logged $SINCE_LAST skill runs since last optimization. Run /meta-optimize to check for improvement opportunities."
+    echo "📊 ARIS has logged $SINCE_LAST skill attempts since last optimization. Run /meta-optimize to check for improvement opportunities."
 fi
 
 # Model-delta trigger (harness diet): a model bump makes existing scaffolding a

@@ -1,0 +1,72 @@
+{
+  "dependency_and_version": {
+    "impact_T1_ancestry_only": [],
+    "impact_L1_logical_closure": [
+      "C@1",
+      "T@2"
+    ],
+    "T2_route_states": [
+      "NEEDS_WORK",
+      "NEEDS_WORK",
+      "UNUSABLE"
+    ],
+    "T2_goal_ledger": "OPEN",
+    "T2_proof_verdict": null,
+    "Z1_conflict_ledger": "CONFLICT",
+    "all_ok": true
+  },
+  "boolean_logic": {
+    "not_unknown": [
+      false,
+      true
+    ],
+    "xor_partial": [
+      false,
+      true
+    ],
+    "parity_3_true": [
+      true
+    ],
+    "exactly_one_3_true": [
+      false
+    ],
+    "conflict_rejected": true,
+    "quantifier_out_of_fragment_rejected": true,
+    "all_ok": true
+  },
+  "lean_receipt_and_scope": {
+    "valid_f0_status": "RECORDED_KERNEL_CHECK",
+    "valid_f0_proof_verdict": null,
+    "valid_f0_unsigned": true,
+    "mismatch_t1_on_t2": "STALE_OR_INVALID",
+    "mismatch_f0_on_f1": "STALE_OR_INVALID",
+    "tampered_receipt": "STALE_OR_INVALID",
+    "stale_assumption_receipt": "STALE_OR_INVALID",
+    "missing_toolchain": "UNAVAILABLE",
+    "missing_toolchain_proof_verdict": null,
+    "scope_claims": {
+      "kkt_vs_infinite_dim_diff": {
+        "receipt_case": "kkt",
+        "claimed_scope": "infinite_dim_differentiability",
+        "status": "SCOPE_MISMATCH",
+        "proof_verdict": null,
+        "reason": "Lean receipt 'kkt' does not cover 'infinite_dim_differentiability'."
+      },
+      "lifted_vs_uniform_conv": {
+        "receipt_case": "lifted",
+        "claimed_scope": "uniform_convergence_in_h",
+        "status": "SCOPE_MISMATCH",
+        "proof_verdict": null,
+        "reason": "Lean receipt 'lifted' does not cover 'uniform_convergence_in_h'."
+      },
+      "kkt_vs_finite_dim_kkt": {
+        "receipt_case": "kkt",
+        "claimed_scope": "finite_dim_separable_box_qp_kkt_sufficiency",
+        "status": "SCOPE_MATCHED_UNSIGNED",
+        "proof_verdict": null,
+        "note": "Scope matches locked formal spec; still requires semantic review and human approval."
+      }
+    },
+    "all_ok": true
+  }
+}

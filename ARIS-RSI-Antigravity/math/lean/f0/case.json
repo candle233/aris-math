@@ -1,0 +1,12 @@
+{
+  "case": "f0",
+  "ctx": "F0@1",
+  "goal": "Q0@1",
+  "goal_sha256": "3558f01026251a357c41296ea27b8c054de81d0c9e84f775f0b93b95ff3176c7",
+  "ctx_sha256": "9ac549c73bbfee4cd63b19b30af3c7ee10ae8f57962dbf7ecebb1e3996a0b158",
+  "spec_sha256": "8b746b9b018973314fc1bdccf2a84c799e2a6b80f942f92da34120e000907d85",
+  "profile": "core",
+  "polarity": "-",
+  "relation": "refutation",
+  "coverage": "两状态以 Bool 编码。交易前观测恒定，±1 持仓满足界但不可测。未涉及收益或均衡。"
+}

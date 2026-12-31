@@ -437,6 +437,17 @@ Invoke `/paper-compile` to build the PDF:
 Shall I proceed with the improvement loop?
 ```
 
+**Prepare submission inputs.** Compile with `-recorder` where available.
+Before the first submission audit and after each revision, resolve
+`$AUDIT_VERIFIER` as in Phase 6 and run
+`bash "$AUDIT_VERIFIER" paper/ --manifest-only`. Inspect
+`paper/.aris/audit-input-manifest.json` for the complete source bundle,
+including mathematical supplements, proof files and generated tables.
+Follow `shared-references/assurance-contract.md` for extra dependencies.
+Pass the full inventory to all four audits. Each declares `audit_scope`
+and supplies its own trace and reviewed hashes, including on detector-negative
+runs. Report missing evidence and rerun affected audits after resolving it.
+
 ### Phase 4.5: Proof Verification (theory papers only)
 
 **Skip this phase if the paper contains no theorems, lemmas, or proofs.**
@@ -704,6 +715,7 @@ skipping audits while claiming to have run them.
    [ ] 1. /proof-checker        → paper/PROOF_AUDIT.json
    [ ] 2. /paper-claim-audit    → paper/PAPER_CLAIM_AUDIT.json
    [ ] 3. /citation-audit       → paper/CITATION_AUDIT.json
+   [ ] 3a. /kill-argument       → paper/KILL_ARGUMENT.json
    [ ] 4. Resolve $AUDIT_VERIFIER per integration-contract.md §2 (Policy A),
           then: bash "$AUDIT_VERIFIER" paper/ --assurance submission
    [ ] 5. Integrity forensics (Phase 5.9, default ON at submission). FIRST
@@ -725,7 +737,7 @@ skipping audits while claiming to have run them.
    [ ] 6. Block Final Report iff verifier exit code != 0 OR row 0 found a
           violated undisputed assertion OR row 5 is red. (THREE separate
           gates: row 0 is graded by instruction against the contract; the
-          verifier checks audit JSONs only — verify_paper_audits.sh does NOT
+          verifier checks file coverage, traces and audit JSONs. It does not
           read the contract; row 5 reads the forensics gate artifact.)
 ```
 
@@ -807,9 +819,11 @@ bash "$AUDIT_VERIFIER" paper/ --assurance submission
   - `BLOCKING_VERDICT` (FAIL / BLOCKED / ERROR) → fix the underlying issue,
     then rerun the audit
   - `SCHEMA_INVALID` → audit artifact malformed; rerun the audit
+  - `INCOMPLETE_COVERAGE` → inspect `input_manifest.issues` and the affected
+    row's `coverage`. Restore missing files, refresh the recorder and rerun
+    the incomplete reviews. Preserve the covered paths and exception reasons.
 
-The verifier is cheap to rerun (< 1 s). After fixing any issue, rerun it
-before claiming green.
+After fixing any issue, rerun the verifier before reporting readiness.
 
 #### Optional hardening (not default)
 
@@ -859,7 +873,7 @@ or directly if `assurance=draft`)
 | 4.5 Proof Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | PROOF_AUDIT.{md,json} |
 | 5.5 Paper Claim Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | PAPER_CLAIM_AUDIT.{md,json} |
 | 5.8 Citation Audit | [PASS\|WARN\|FAIL\|NOT_APPLICABLE\|BLOCKED\|ERROR] | CITATION_AUDIT.{md,json} |
-| 6.0 Assurance Verifier | [OK\|STALE\|BLOCKING_VERDICT\|HAS_ISSUES\|SCHEMA_INVALID\|MISSING] per audit; exit [0\|1] overall (N/A if draft) | .aris/audit-verifier-report.json |
+| 6.0 Assurance Verifier | [OK\|STALE\|INCOMPLETE_COVERAGE\|BLOCKING_VERDICT\|HAS_ISSUES\|SCHEMA_INVALID\|MISSING] per audit; exit [0\|1] overall (N/A if draft) | .aris/audit-verifier-report.json |
 
 ## Improvement Scores
 | Round | Score | Key Changes |

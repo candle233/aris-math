@@ -450,10 +450,38 @@ skill creates a claim node: `/result-to-claim` (Hook 3) only adds empirical
 
 ```bash
 # (run by /proof-checker; shown here for the wiki's record)
-python3 "$WIKI_SCRIPT" add_claim research-wiki/ --slug thm-main-ub \
-  --name "Main upper bound" --status verified \
-  --provenance ".aris/traces/proof-checker/<run>/" --statement "..." --update-on-exist
+python3 "$WIKI_SCRIPT" add_claim research-wiki/ --slug thm-main-ub --version 1 \
+  --name "Main upper bound" --status verified --scope "compact K" \
+  --provenance "prompts/run-1/thm-main-ub.json" --statement "X <= Y" --update-on-exist
+python3 "$WIKI_SCRIPT" check_claim research-wiki/ thm-main-ub@1 \
+  --statement "X <= Y" --scope "compact K"
 ```
+
+Use the per-claim JSON receipt from proof-checker Phase 5.5. Recheck before
+every reuse, including W7 continuation. `index.md` and `query_pack.md` show
+the last rebuild only. The check reads `graph/claims.jsonl`, rehashes the
+original receipts and traces, and returns a witness, failed routes, versioned
+premises and source paths relative to the Wiki. Exit 0 means an applicable
+reviewed route survives, 1 means reopen the obligation, 2 means repair the
+input. Never upgrade an old page without its review. Use a new `--version`
+when the statement or assumptions change. Keep the owning ARIS checkout
+available to the helper, including `claim_ledger.py` and the analysis scripts.
+
+For an explicit Math Loop, only proof-checker records the single-claim
+`PROOF_AUDIT.json` with `details.math_loop` and `details.wiki_claim`. Supply the
+exact version and the run handoff to check the reviewed target, context, live
+dependencies and original files. A legacy receipt can support the earlier
+structural check only. Same-family provisional review leaves the claim open.
+Preview legacy pages before applying the reversible review queue.
+
+```bash
+python3 "$WIKI_SCRIPT" check_claim research-wiki/ thm-main-ub@1 --handoff "$HANDOFF"
+python3 "$WIKI_SCRIPT" migrate_claims research-wiki/
+```
+
+`migrate_claims` with `--apply` creates `graph/legacy-claims.json` for unmatched
+pages. With `--rollback` it removes only that validated queue. Both operations
+preserve all claim pages, statuses, historical receipts and edges.
 
 Claim `status` ∈ {`drafted`, `unproven`, `sound-modulo-imports`, `verified`,
 `refuted`, `retracted`} — the **proof axis only**. Empirical support is a separate

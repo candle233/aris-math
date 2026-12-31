@@ -25,6 +25,7 @@ integrity-forensics	core	implicit
 keenable-search	optional	implicit
 kill-argument	core	implicit
 lean-formalize	optional	implicit
+lean4	optional	implicit
 mermaid-diagram	optional	implicit
 meta-apply	optional	explicit-only
 meta-optimize	optional	implicit

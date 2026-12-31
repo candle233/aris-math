@@ -170,7 +170,8 @@ def _parse_events(events_path: Path | None) -> tuple[int, dict[str, int]]:
             continue
         if ev.get("session"):
             sessions.add(str(ev["session"]))
-        if ev.get("event") == "skill_invoke" and ev.get("skill"):
+        # Failed attempts still demonstrate use. Legacy logs only have event.
+        if ev.get("tool_kind", ev.get("event")) == "skill_invoke" and ev.get("skill"):
             sname = str(ev["skill"]).strip().lstrip("/")
             invocations[sname] = invocations.get(sname, 0) + 1
         elif ev.get("event") == "slash_command" and ev.get("command"):

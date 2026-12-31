@@ -286,6 +286,10 @@ ARIS Audit Artifact Schema (`shared-references/assurance-contract.md`):
   "verdict": "PASS | WARN | FAIL | NOT_APPLICABLE | BLOCKED | ERROR",
   "reason_code": "<see verdict mapping below>",
   "summary": "<one-line summary, ~80 chars>",
+  "audit_scope": {
+    "required_inputs": ["main.tex", "sec/0.abstract.tex", "sec/<each-section>.tex", "references.bib", "main.pdf"],
+    "exceptions": {}
+  },
   "audited_input_hashes": {
     "main.tex":                          "sha256:<...>",
     "sec/0.abstract.tex":                "sha256:<...>",
@@ -329,11 +333,16 @@ ARIS Audit Artifact Schema (`shared-references/assurance-contract.md`):
 }
 ```
 
-**Hash inputs** (`audited_input_hashes`): use paper-relative paths,
-`sha256` of every `.tex` consumed plus `references.bib` and the
-compiled `main.pdf` if it exists. The verifier rehashes these on
-`verify_paper_audits.sh` and flags `STALE` if the user edited the
-paper after running the audit.
+### `audited_input_hashes` scope
+
+Before a submission audit, resolve `$AUDIT_VERIFIER` per the integration
+contract §2 and run `bash "$AUDIT_VERIFIER" paper/ --manifest-only`. Screen
+every path in `paper/.aris/audit-input-manifest.json` even for `NOT_APPLICABLE`.
+Include all required paths and the compiled PDF when available in
+`audit_scope.required_inputs`. Hash only what was actually examined. Record
+omissions in `audit_scope.exceptions` as path → reason and emit `BLOCKED`
+for incomplete review. Preserve the trace and covered hashes. See
+`shared-references/assurance-contract.md` for the coverage rules.
 
 **Verdict mapping** (every (counts, severity) tuple must hit exactly one row):
 

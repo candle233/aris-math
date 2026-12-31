@@ -2,6 +2,10 @@
 
 > 📐 **[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 数学与理论研究定制版** —— 从上游精简移除 30 项非数学/工程类技能，收敛为 **59 个技能**（`--profile core` = **36** 项核心技能），并原生集成 **[`/aris-analysis`](skills/aris-analysis/SKILL.md)**（实分析/测度论/泛函分析定理证明、反例构造与证明审计）、**[`/lean4`](skills/lean4/SKILL.md)**（12 个 Lean 4 证明工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助命令、可选 `lean-lsp-mcp`）、**[`/sci-bot`](skills/sci-bot/SKILL.md)**（学术全文语义检索与期刊 PDF 读取）以及 **[`/agent-reach`](skills/agent-reach/SKILL.md)**（多平台技术内容与研讨会只读检索）。
 
+**持续数学研究**　用 `$aris-analysis --math-loop` 显式启动。[运行指南](docs/MATH_LOOP.md) 包含本地多轮推导、宿主回填、恢复、独立复审与候选规则回放。普通调用保持原行为。
+
+**接续数学研究**　用 [命题复查指南](docs/MATH_REUSE.md) 核对可复用路线和过期证据。外部定理可按[知识库版本引用](plugins/aris-knowledge/README.md)回查。[配对回放](tools/meta_opt/README.md) 分别统计误用、误放、误拦和成本。
+
 <p align="center">
   <a href="https://huggingface.co/papers/2605.03042">
     <img src="docs/hf_daily_paper_1.svg" alt="Hugging Face Daily Paper · #1 Paper of the Day" width="360">

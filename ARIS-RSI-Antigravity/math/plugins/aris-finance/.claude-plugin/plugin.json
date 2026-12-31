@@ -1,0 +1,9 @@
+{
+  "name": "aris-finance",
+  "version": "0.1.0",
+  "description": "数理金融研究辅助。登记模型，审查随机过程与策略约束，核对均衡，查找反例，并设计样本外证伪实验。",
+  "author": {
+    "name": "ARIS Math local project"
+  },
+  "license": "UNLICENSED"
+}

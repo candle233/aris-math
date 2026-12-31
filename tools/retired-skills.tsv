@@ -1,4 +1,6 @@
 # Retired ARIS skills and deterministic migration targets.
 # Format: <retired>\t<replacement>\t<migration>
+# A dash means archive only. Never install a replacement for these rows.
+paper-poster	-	archive-only
 auto-review-loop-minimax	auto-review-loop-llm	merged-into-llm-minimax-compat
 gemini-search	research-lit	merged-into-sources-gemini

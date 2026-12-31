@@ -522,7 +522,7 @@ Standalone theory track for multi-day theorem campaigns (`/proof-orchestrator`, 
 ```
 
 - **Standalone by design:** No W1–W6 step invokes `/proof-orchestrator`; `/proof-checker` owns the submission audit gate in W3.
-- **Continuation:** Point it at a prior run (`next.md` / `redo.md`) to open a fresh run directory reusing only audited claims.
+- **Continuation:** Point it at a prior run (`next.md` / `redo.md`) to open a fresh run directory reusing only audited claims. Recheck the version and scope with [`check_claim`](MATH_REUSE.md) and retain its surviving route and stale premises in the new run.
 
 ---
 

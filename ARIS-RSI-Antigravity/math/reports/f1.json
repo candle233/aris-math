@@ -1,0 +1,95 @@
+{
+  "format": "aris-lean-v1",
+  "run_id": "cd6e1bc2fa184b42b84499fadaf25b2e",
+  "status": "KERNEL_CHECKED",
+  "policy": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "toolchain": "leanprover/lean4:v4.19.0",
+  "steps": [
+    {
+      "argv": [
+        "lean",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "lean",
+        "--githash"
+      ],
+      "exit": 0,
+      "stdout": "6caaee842e9495688c1567e78c0e68dbb96942aa\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "lean",
+        "-j2",
+        "-o",
+        "ArisSpec.olean",
+        "ArisSpec.lean"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "lean",
+        "-j2",
+        "-o",
+        "ArisImplementation.olean",
+        "ArisImplementation.lean"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "lean",
+        "-j2",
+        "Audit.lean"
+      ],
+      "exit": 0,
+      "stdout": "ARIS_JSON {\"spec_axioms\":[],\"matches\":true,\"expected\":\"ArisSpec.feasible ArisSpec.payoff\",\"declaration\":\"ArisProof.result\",\"axioms\":[],\"actual\":\"ArisSpec.feasible ArisSpec.payoff\"}\nArisProof.result : ArisSpec.feasible ArisSpec.payoff\n'ArisProof.result' does not depend on any axioms\n",
+      "stderr": ""
+    }
+  ],
+  "semantic_review": "PENDING",
+  "human_approval": null,
+  "proof_verdict": null,
+  "binding": {
+    "case": "f1",
+    "ctx": "F1@1",
+    "goal": "Q1@1",
+    "goal_sha256": "8a26e90262543f22d03db7bc7a993841229ec9c5f94bdebdba654d5d54c5bde4",
+    "ctx_sha256": "4db10545cdef9e89b2566590de8b79f24d1404c30b89b8134b5a3f13ab5d7bc8",
+    "spec_sha256": "c98ce2e0b0fb47d6e8de2dc9c35179dd83ce9b50ce44638794ae9e27bda9d35c",
+    "profile": "core",
+    "polarity": "+",
+    "relation": "direct",
+    "coverage": "交易前观测揭示状态，±1 持仓可测且满足界。未涉及收益或均衡。"
+  },
+  "proof_sha256": "255bba5a045b9c646279af647a07970a6c9ff0c13573d05889c711affcb789e3",
+  "audit_sha256": "3c1281f9bdf4b263447ddc1fb3a3edd5dbcc9c2134f64fdeddf1a462415abebc",
+  "bridge_sha256": "438a7fd04de8baf7d7b5a32562c16930fd89d1b0807d7dc8ccfa238e20608049",
+  "toolchain_sha256": "55e97be96000b5e9e290c9e74482e5e317861499a5540353ce845471bded8cea",
+  "lean_version": "Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)",
+  "lean_commit": "6caaee842e9495688c1567e78c0e68dbb96942aa",
+  "audit": {
+    "spec_axioms": [],
+    "matches": true,
+    "expected": "ArisSpec.feasible ArisSpec.payoff",
+    "declaration": "ArisProof.result",
+    "axioms": [],
+    "actual": "ArisSpec.feasible ArisSpec.payoff"
+  },
+  "unapproved_axioms": []
+}

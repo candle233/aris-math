@@ -1,0 +1,12 @@
+{
+  "case": "f1",
+  "ctx": "F1@1",
+  "goal": "Q1@1",
+  "goal_sha256": "8a26e90262543f22d03db7bc7a993841229ec9c5f94bdebdba654d5d54c5bde4",
+  "ctx_sha256": "4db10545cdef9e89b2566590de8b79f24d1404c30b89b8134b5a3f13ab5d7bc8",
+  "spec_sha256": "c98ce2e0b0fb47d6e8de2dc9c35179dd83ce9b50ce44638794ae9e27bda9d35c",
+  "profile": "core",
+  "polarity": "+",
+  "relation": "direct",
+  "coverage": "交易前观测揭示状态，±1 持仓可测且满足界。未涉及收益或均衡。"
+}

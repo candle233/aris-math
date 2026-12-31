@@ -63,6 +63,16 @@ never silently apply:
    raises (same family / unknown), refuse. Use actual author/reviewer identities, never infer the family from
    the host or transport. This strict landing gate remains mandatory.
 
+## Math research replay boundary
+
+Keep `.aris/meta/rsi/` out of the landing queue. Public trials, simulated
+review records and rollback drills grant no approval. A strict Stable
+change requires explicit selection of the exact patch, a fresh independent
+review on the unchanged target and patch, and a recoverable backup.
+Recheck both digests before writing. Refuse on missing coverage, answer
+exposure, incomparable budgets, critical false passes or unavailable review.
+A provisional receipt cannot satisfy this gate.
+
 ## Workflow
 
 ### Step 0: Load staging + resolve the helper
@@ -79,6 +89,14 @@ Resolve `provenance.py` via the 4-layer chain in
 `~/.aris/repo`).
 
 ### Step 1: Jury-at-landing for each requested patch
+
+For a patch claiming a measured gain from memory, resolve
+`meta_opt/paired_replay.py` alongside `provenance.py` as `$REPLAY`. Rerun
+`python3 "$REPLAY" assess PLAN OUTCOMES` on the frozen plan and graded
+records named by `replay_plan` and `replay_outcomes`. Inspect per-family
+regressions and the cited check-order changes. Refuse unsupported gain
+claims, including a missing study or any status other than `candidate_gain`.
+Even a candidate still requires the human selection and fresh review below.
 
 For every patch the user asked to land, read its staged `.diff` and target, then run the
 fresh codex jury (Rule 2) — paths-only, no producer reasoning, no prior-round context.

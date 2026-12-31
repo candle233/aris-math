@@ -1,0 +1,26 @@
+{
+  "context": "F0V2@1",
+  "goal": "Q0V2@1",
+  "kind": "one-period-v1",
+  "price": 1,
+  "limit": 1,
+  "entry_fee": 0,
+  "states": [
+    {
+      "id": "up_v2",
+      "observation": "same",
+      "p": "1/2",
+      "terminal": 2,
+      "holding": 1,
+      "cash": -1
+    },
+    {
+      "id": "dn_v2",
+      "observation": "same",
+      "p": "1/2",
+      "terminal": 0,
+      "holding": -1,
+      "cash": 1
+    }
+  ]
+}

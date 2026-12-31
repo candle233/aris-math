@@ -52,6 +52,7 @@ Load only what is needed for the current task:
     --parser auto
   ```
 - Updating a revised paper or new book edition: pass `--update` (increments `revision` and resets `verification.source_checked` to `false` so stale checks are never carried over).
+- A changed parser, page cap or coverage can produce a revision with identical source bytes. Confirm the stored `revision`, `extraction` settings and coverage in the response. Old references keep their snapshots.
 - Never pass `--max-pages` on formal textbooks or papers unless explicitly running a quick diagnostic; verify `truncated: false` and `pages_parsed == page_count`.
 
 ### Step 3: Post-Ingest Coverage & Health Check

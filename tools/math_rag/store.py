@@ -17,11 +17,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from . import revisions
+from .assumptions import match_conditions
 from .parsers import parse_document
 from .schema import (
     DocumentRecord,
     EdgeRecord,
-    EXCLUSIVE_PREDICATE_PAIRS,
     MathObjectRecord,
     PageRecord,
     SCHEMA_VERSION,
@@ -113,6 +114,12 @@ class KnowledgeStore:
                 raise StoreSeparationError(
                     f"Refusing to open '{self.db_path}': store_role={role!r}, expected {STORE_ROLE!r}."
                 )
+            version = conn.execute("SELECT value FROM kb_meta WHERE key='schema_version'").fetchone()
+            if version is None or version[0] not in ("1", str(SCHEMA_VERSION)):
+                conn.close()
+                raise StoreSeparationError("Unsupported external math RAG schema version.")
+            if not self.read_only and version[0] == "1":
+                revisions.install(conn)
         elif not self.read_only:
             self._init_schema(conn)
         return conn
@@ -232,9 +239,10 @@ class KnowledgeStore:
         )
         conn.execute(
             "INSERT OR REPLACE INTO kb_meta(key, value) VALUES ('store_role', ?), ('schema_version', ?), ('created_at', ?)",
-            (STORE_ROLE, str(SCHEMA_VERSION), utc_now()),
+            (STORE_ROLE, "1", utc_now()),
         )
         conn.commit()
+        revisions.install(conn)
 
     def close(self) -> None:
         if self._conn is not None:
@@ -282,63 +290,41 @@ class KnowledgeStore:
             max_pages=max_pages,
         )
 
-        existing = self._conn.execute(
-            "SELECT doc_id, sha256, revision FROM documents WHERE doc_id = ?",
-            (doc.doc_id,),
-        ).fetchone()
-        if existing is not None:
-            if existing["sha256"] == doc.sha256 and not update:
-                obj_cnt = self._conn.execute(
-                    "SELECT COUNT(*) AS c FROM objects WHERE doc_id = ?", (doc.doc_id,)
-                ).fetchone()["c"]
-                return {
-                    "status": "unchanged",
-                    "doc_id": doc.doc_id,
-                    "revision": existing["revision"],
-                    "sha256": doc.sha256,
-                    "objects_count": obj_cnt,
-                    "page_count": doc.page_count,
-                    "pages_parsed": doc.pages_parsed,
-                    "truncated": doc.truncated,
-                    "parser_used": doc.parser_used,
-                }
-            if not update:
-                raise ValueError(
-                    f"Document '{doc.doc_id}' already exists with different content (sha256={existing['sha256'][:12]}). "
-                    "Pass update=True to ingest a new revision."
-                )
-            doc.revision = int(existing["revision"]) + 1
-            # Clean old FTS rows for this document before replacing objects
-            old_ids = [
-                r["id"]
-                for r in self._conn.execute("SELECT id FROM objects WHERE doc_id = ?", (doc.doc_id,)).fetchall()
-            ]
-            for oid in old_ids:
-                self._conn.execute("DELETE FROM objects_fts WHERE object_id = ?", (oid,))
-                self._conn.execute("DELETE FROM objects_trigram WHERE object_id = ?", (oid,))
-            self._conn.execute("DELETE FROM documents WHERE doc_id = ?", (doc.doc_id,))
+        profile = revisions.extraction_profile(doc, pages, parser, max_pages)
+        with self._conn:
+            self._conn.execute("BEGIN IMMEDIATE")
+            existing = self._conn.execute("SELECT * FROM documents WHERE doc_id=?", (doc.doc_id,)).fetchone()
+            if existing is not None:
+                if existing["sha256"] != doc.sha256 and not update:
+                    raise ValueError(
+                        f"Document '{doc.doc_id}' already exists with different content (sha256={existing['sha256'][:12]}). "
+                        "Pass update=True to ingest a new revision."
+                    )
+                if not update and revisions.cache_matches(self._conn, existing, doc, profile, pages):
+                    return self._ingest_result(doc.doc_id, "unchanged")
+                doc.revision = int(existing["revision"]) + 1
+                revisions.archive(self._conn, existing)
+                revisions.version_ids(objects, edges, doc.revision)
+            self._insert_parsed(doc, pages, objects, edges, profile)
+            return self._ingest_result(doc.doc_id, "updated" if existing else "ingested")
 
-        self._insert_parsed(doc, pages, objects, edges)
+    def _ingest_result(self, doc_id: str, status: str) -> dict[str, Any]:
+        doc = self._conn.execute("SELECT * FROM documents WHERE doc_id=?", (doc_id,)).fetchone()
+        key = (doc_id, doc["revision"])
+        counts = dict(self._conn.execute(
+            "SELECT obj_type, COUNT(*) FROM objects WHERE doc_id=? AND revision=? GROUP BY obj_type", key
+        ))
+        edge_count = self._conn.execute(
+            "SELECT COUNT(*) FROM edges e JOIN objects o ON e.src_id=o.id WHERE o.doc_id=? AND o.revision=?", key
+        ).fetchone()[0]
         return {
-            "status": "updated" if existing is not None else "ingested",
-            "doc_id": doc.doc_id,
-            "revision": doc.revision,
-            "source_type": doc.source_type,
-            "parser_used": doc.parser_used,
-            "sha256": doc.sha256,
-            "page_count": doc.page_count,
-            "pages_parsed": doc.pages_parsed,
-            "truncated": doc.truncated,
-            "objects_count": len(objects),
-            "edges_count": len(edges),
-            "object_type_counts": self._count_types(objects),
+            "status": status, "doc_id": doc_id, "revision": doc["revision"], "sha256": doc["sha256"],
+            "source_type": doc["source_type"], "parser_used": doc["parser_used"],
+            "extraction": json.loads(doc["extraction_json"]),
+            "page_count": doc["page_count"], "pages_parsed": doc["pages_parsed"],
+            "truncated": bool(doc["truncated"]), "objects_count": sum(counts.values()),
+            "edges_count": edge_count, "object_type_counts": counts,
         }
-
-    def _count_types(self, objects: list[MathObjectRecord]) -> dict[str, int]:
-        counts: dict[str, int] = {}
-        for o in objects:
-            counts[o.obj_type] = counts.get(o.obj_type, 0) + 1
-        return counts
 
     def _insert_parsed(
         self,
@@ -346,130 +332,146 @@ class KnowledgeStore:
         pages: list[PageRecord],
         objects: list[MathObjectRecord],
         edges: list[EdgeRecord],
+        profile: str,
     ) -> None:
         now = utc_now()
-        with self._conn:
+        self._conn.execute(
+            """
+            INSERT INTO documents(
+                doc_id, source_type, source_path, sha256, title, authors_json, year, edition,
+                domains_json, page_count, pages_parsed, truncated, parser_used, ingested_at, revision, extraction_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(doc_id) DO UPDATE SET
+                source_type=excluded.source_type, source_path=excluded.source_path, sha256=excluded.sha256,
+                title=excluded.title, authors_json=excluded.authors_json, year=excluded.year, edition=excluded.edition,
+                domains_json=excluded.domains_json, page_count=excluded.page_count, pages_parsed=excluded.pages_parsed,
+                truncated=excluded.truncated, parser_used=excluded.parser_used, ingested_at=excluded.ingested_at,
+                revision=excluded.revision, extraction_json=excluded.extraction_json
+            """,
+            (
+                doc.doc_id,
+                doc.source_type,
+                doc.source_path,
+                doc.sha256,
+                doc.title,
+                json.dumps(doc.authors, ensure_ascii=False),
+                doc.year,
+                doc.edition,
+                json.dumps(doc.domains, ensure_ascii=False),
+                doc.page_count,
+                doc.pages_parsed,
+                1 if doc.truncated else 0,
+                doc.parser_used,
+                now,
+                doc.revision,
+                profile,
+            ),
+        )
+        for p in pages:
+            self._conn.execute(
+                "INSERT INTO pages(doc_id, pdf_page, printed_page, text, sha256) VALUES (?, ?, ?, ?, ?)",
+                (doc.doc_id, p.pdf_page, p.printed_page, p.text, p.sha256),
+            )
+        for obj in objects:
+            bilingual = expand_bilingual_terms(f"{obj.title} {obj.normalized_text} {' '.join(obj.predicates)}")
+            content_sha = sha256_text(obj.original_text)
             self._conn.execute(
                 """
-                INSERT INTO documents(
-                    doc_id, source_type, source_path, sha256, title, authors_json, year, edition,
-                    domains_json, page_count, pages_parsed, truncated, parser_used, ingested_at, revision
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO objects(
+                    id, doc_id, obj_type, title, number, label, chapter, domains_json,
+                    pdf_page, pdf_page_end, printed_page, line_start, line_end,
+                    original_text, latex_text, normalized_text,
+                    assumptions_json, predicates_json, conclusions_json,
+                    quantifiers_json, formula_tokens_json,
+                    dependencies_json, proof_refs_json, counterexample_refs_json,
+                    verification_json, content_sha256, revision, conditions_json, anchor_sha256
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    doc.doc_id,
-                    doc.source_type,
-                    doc.source_path,
-                    doc.sha256,
-                    doc.title,
-                    json.dumps(doc.authors, ensure_ascii=False),
-                    doc.year,
-                    doc.edition,
-                    json.dumps(doc.domains, ensure_ascii=False),
-                    doc.page_count,
-                    doc.pages_parsed,
-                    1 if doc.truncated else 0,
-                    doc.parser_used,
-                    now,
+                    obj.id,
+                    obj.doc_id,
+                    obj.obj_type,
+                    obj.title,
+                    obj.number,
+                    obj.label,
+                    obj.chapter,
+                    json.dumps(obj.domains, ensure_ascii=False),
+                    obj.pdf_page,
+                    obj.pdf_page_end,
+                    obj.printed_page,
+                    obj.line_start,
+                    obj.line_end,
+                    obj.original_text,
+                    obj.latex_text,
+                    obj.normalized_text,
+                    json.dumps(obj.assumptions, ensure_ascii=False),
+                    json.dumps(obj.predicates, ensure_ascii=False),
+                    json.dumps(obj.conclusions, ensure_ascii=False),
+                    json.dumps(obj.quantifiers, ensure_ascii=False),
+                    json.dumps(obj.formula_tokens, ensure_ascii=False),
+                    json.dumps(obj.dependencies, ensure_ascii=False),
+                    json.dumps(obj.proof_refs, ensure_ascii=False),
+                    json.dumps(obj.counterexample_refs, ensure_ascii=False),
+                    json.dumps(obj.verification, ensure_ascii=False),
+                    content_sha,
                     doc.revision,
+                    json.dumps(obj.conditions, ensure_ascii=False),
+                    revisions.anchor_digest(obj),
                 ),
             )
-            for p in pages:
+            vec_text = f"{obj.title} {obj.normalized_text} {' '.join(obj.predicates)} {' '.join(bilingual)}"
+            vec, embedder = self._compute_vec(vec_text, obj.formula_tokens)
+            self._conn.execute(
+                "INSERT INTO vectors(object_id, vector_json, embedder) VALUES (?, ?, ?)",
+                (obj.id, json.dumps(vec, separators=(",", ":")), embedder),
+            )
+            self._conn.execute(
+                """
+                INSERT INTO objects_fts(
+                    object_id, title, number, label, domains, normalized_text,
+                    assumptions, conclusions, formula_tokens, bilingual_terms
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    obj.id,
+                    obj.title,
+                    obj.number or "",
+                    obj.label or "",
+                    " ".join(obj.domains),
+                    obj.normalized_text,
+                    " ".join(obj.assumptions) + " " + " ".join(obj.predicates),
+                    " ".join(obj.conclusions),
+                    " ".join(obj.formula_tokens),
+                    " ".join(bilingual),
+                ),
+            )
+            self._conn.execute(
+                """
+                INSERT INTO objects_trigram(object_id, title, original_text, normalized_text)
+                VALUES (?, ?, ?, ?)
+                """,
+                (obj.id, obj.title, obj.original_text, obj.normalized_text),
+            )
+
+        valid_ids = {o.id for o in objects}
+        for e in edges:
+            if e.src_id in valid_ids and e.dst_id in valid_ids:
                 self._conn.execute(
-                    "INSERT INTO pages(doc_id, pdf_page, printed_page, text, sha256) VALUES (?, ?, ?, ?, ?)",
-                    (doc.doc_id, p.pdf_page, p.printed_page, p.text, p.sha256),
-                )
-            for obj in objects:
-                bilingual = expand_bilingual_terms(f"{obj.title} {obj.normalized_text} {' '.join(obj.predicates)}")
-                content_sha = sha256_text(obj.original_text)
-                self._conn.execute(
-                    """
-                    INSERT INTO objects(
-                        id, doc_id, obj_type, title, number, label, chapter, domains_json,
-                        pdf_page, pdf_page_end, printed_page, line_start, line_end,
-                        original_text, latex_text, normalized_text,
-                        assumptions_json, predicates_json, conclusions_json,
-                        quantifiers_json, formula_tokens_json,
-                        dependencies_json, proof_refs_json, counterexample_refs_json,
-                        verification_json, content_sha256, revision
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        obj.id,
-                        obj.doc_id,
-                        obj.obj_type,
-                        obj.title,
-                        obj.number,
-                        obj.label,
-                        obj.chapter,
-                        json.dumps(obj.domains, ensure_ascii=False),
-                        obj.pdf_page,
-                        obj.pdf_page_end,
-                        obj.printed_page,
-                        obj.line_start,
-                        obj.line_end,
-                        obj.original_text,
-                        obj.latex_text,
-                        obj.normalized_text,
-                        json.dumps(obj.assumptions, ensure_ascii=False),
-                        json.dumps(obj.predicates, ensure_ascii=False),
-                        json.dumps(obj.conclusions, ensure_ascii=False),
-                        json.dumps(obj.quantifiers, ensure_ascii=False),
-                        json.dumps(obj.formula_tokens, ensure_ascii=False),
-                        json.dumps(obj.dependencies, ensure_ascii=False),
-                        json.dumps(obj.proof_refs, ensure_ascii=False),
-                        json.dumps(obj.counterexample_refs, ensure_ascii=False),
-                        json.dumps(obj.verification, ensure_ascii=False),
-                        content_sha,
-                        doc.revision,
-                    ),
-                )
-                vec_text = f"{obj.title} {obj.normalized_text} {' '.join(obj.predicates)} {' '.join(bilingual)}"
-                vec, embedder = self._compute_vec(vec_text, obj.formula_tokens)
-                self._conn.execute(
-                    "INSERT INTO vectors(object_id, vector_json, embedder) VALUES (?, ?, ?)",
-                    (obj.id, json.dumps(vec, separators=(",", ":")), embedder),
-                )
-                self._conn.execute(
-                    """
-                    INSERT INTO objects_fts(
-                        object_id, title, number, label, domains, normalized_text,
-                        assumptions, conclusions, formula_tokens, bilingual_terms
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        obj.id,
-                        obj.title,
-                        obj.number or "",
-                        obj.label or "",
-                        " ".join(obj.domains),
-                        obj.normalized_text,
-                        " ".join(obj.assumptions) + " " + " ".join(obj.predicates),
-                        " ".join(obj.conclusions),
-                        " ".join(obj.formula_tokens),
-                        " ".join(bilingual),
-                    ),
-                )
-                self._conn.execute(
-                    """
-                    INSERT INTO objects_trigram(object_id, title, original_text, normalized_text)
-                    VALUES (?, ?, ?, ?)
-                    """,
-                    (obj.id, obj.title, obj.original_text, obj.normalized_text),
+                    "INSERT OR IGNORE INTO edges(src_id, dst_id, edge_type, note) VALUES (?, ?, ?, ?)",
+                    (e.src_id, e.dst_id, e.edge_type, e.note),
                 )
 
-            valid_ids = {o.id for o in objects}
-            for e in edges:
-                if e.src_id in valid_ids and e.dst_id in valid_ids:
-                    self._conn.execute(
-                        "INSERT OR IGNORE INTO edges(src_id, dst_id, edge_type, note) VALUES (?, ?, ?, ?)",
-                        (e.src_id, e.dst_id, e.edge_type, e.note),
-                    )
-
-    def _row_to_object_dict(self, row: sqlite3.Row, doc_row: sqlite3.Row | None = None) -> dict[str, Any]:
-        if doc_row is None:
-            doc_row = self._conn.execute("SELECT * FROM documents WHERE doc_id = ?", (row["doc_id"],)).fetchone()
+    def _row_to_object_dict(
+        self, row: sqlite3.Row, *, include_source_page: bool = False, disk_cache: dict[str, str | None] | None = None,
+    ) -> dict[str, Any]:
+        doc_row = revisions.document(self._conn, row)
+        pages = revisions.source_pages(self._conn, row, doc_row)
+        check = revisions.inspect_source(row, doc_row, pages, disk_cache if disk_cache is not None else {})
         return {
+            **({"source_pages": pages} if include_source_page else {}),
+            "reference": revisions.reference(row),
+            "conditions": json.loads(row["conditions_json"]) if doc_row.get("extraction_json") else [],
+            "source_status": check["status"],
             "id": row["id"],
             "type": row["obj_type"],
             "title": row["title"],
@@ -490,6 +492,11 @@ class KnowledgeStore:
                 "line_start": row["line_start"],
                 "line_end": row["line_end"],
                 "revision": row["revision"],
+                "current_revision": doc_row["current_revision"],
+                "sha256": doc_row["sha256"],
+                "parser_used": doc_row["parser_used"],
+                "truncated_document": bool(doc_row["truncated"]),
+                "number_check": check["number_check"],
             },
             "statement": {
                 "original": row["original_text"],
@@ -504,29 +511,29 @@ class KnowledgeStore:
             "dependencies": json.loads(row["dependencies_json"]),
             "proof_refs": json.loads(row["proof_refs_json"]),
             "counterexample_refs": json.loads(row["counterexample_refs_json"]),
-            "verification": json.loads(row["verification_json"]),
+            "verification": check["verification"],
             "content_sha256": row["content_sha256"],
             "store_role": STORE_ROLE,
             "proof_verdict": None,
         }
 
-    def get(self, object_id: str, *, include_source_page: bool = False) -> dict[str, Any]:
-        row = self._conn.execute("SELECT * FROM objects WHERE id = ?", (object_id,)).fetchone()
-        if row is None:
-            raise KeyError(f"Math object not found: {object_id}")
-        obj = self._row_to_object_dict(row)
-        if include_source_page and row["pdf_page"] is not None:
-            p_rows = self._conn.execute(
-                "SELECT pdf_page, printed_page, text FROM pages WHERE doc_id = ? AND pdf_page BETWEEN ? AND ? ORDER BY pdf_page",
-                (row["doc_id"], row["pdf_page"], row["pdf_page_end"] or row["pdf_page"]),
-            ).fetchall()
-            obj["source_pages"] = [dict(r) for r in p_rows]
-        return obj
+    def get(
+        self, object_id: str, *, include_source_page: bool = False,
+        revision: int | None = None, content_sha256: str | None = None,
+    ) -> dict[str, Any]:
+        """Accept either a version-specific object ID or a complete pinned reference."""
+        row = revisions.resolve(self._conn, object_id)
+        if revision is not None and revision != row["revision"]:
+            raise KeyError(f"Object {object_id} does not belong to revision {revision}")
+        if content_sha256 is not None and (
+            content_sha256 != row["content_sha256"] or sha256_text(row["original_text"]) != content_sha256
+        ):
+            raise ValueError(f"Content hash mismatch for {object_id}")
+        return self._row_to_object_dict(row, include_source_page=include_source_page)
 
     def graph(self, object_id: str, *, depth: int = 1, direction: str = "both") -> dict[str, Any]:
         """Return upstream dependencies, downstream dependents, proofs, remarks, and counterexamples."""
-        if self._conn.execute("SELECT 1 FROM objects WHERE id = ?", (object_id,)).fetchone() is None:
-            raise KeyError(f"Math object not found: {object_id}")
+        object_id = revisions.resolve(self._conn, object_id)["id"]
 
         visited: set[str] = {object_id}
         frontier: set[str] = {object_id}
@@ -569,6 +576,7 @@ class KnowledgeStore:
                 nodes.append(
                     {
                         "id": row["id"],
+                        "reference": revisions.reference(row),
                         "type": row["obj_type"],
                         "title": row["title"],
                         "theorem_number": row["number"],
@@ -640,7 +648,11 @@ class KnowledgeStore:
             where_clauses.append(f"o.obj_type IN ({placeholders})")
             params.extend([t.lower() for t in obj_types])
 
-        sql = "SELECT o.*, v.vector_json FROM objects o LEFT JOIN vectors v ON v.object_id = o.id"
+        sql = (
+            "SELECT o.*, v.vector_json FROM objects o "
+            "JOIN documents d ON d.doc_id=o.doc_id AND d.revision=o.revision "
+            "LEFT JOIN vectors v ON v.object_id=o.id"
+        )
         if where_clauses:
             sql += " WHERE " + " AND ".join(where_clauses)
 
@@ -707,10 +719,14 @@ class KnowledgeStore:
 
         scored.sort(key=lambda x: (-x[0], x[2]["id"]))
         hits: list[dict[str, Any]] = []
+        disk_cache: dict[str, str | None] = {}
         for _, breakdown, row in scored[: max(1, limit)]:
-            obj = self._row_to_object_dict(row)
+            obj = self._row_to_object_dict(row, disk_cache=disk_cache)
             hit: dict[str, Any] = {
                 "id": obj["id"],
+                "reference": obj["reference"],
+                "source_status": obj["source_status"],
+                "content_sha256": obj["content_sha256"],
                 "type": obj["type"],
                 "title": obj["title"],
                 "domain": obj["domain"],
@@ -761,68 +777,11 @@ class KnowledgeStore:
            "uniformly_integrable": "unproved", "time_domain": "continuous_time"}
         """
         obj = self.get(object_id)
-        required_preds: list[str] = list(obj["predicates"])
-
-        # Normalize model_context into status_map: predicate -> satisfied|unsatisfied|unproved
-        status_map: dict[str, str] = {}
-        for raw_k, raw_v in (model_context or {}).items():
-            k = str(raw_k).strip().lower()
-            if isinstance(raw_v, bool):
-                status_map[k] = "satisfied" if raw_v else "unsatisfied"
-            elif isinstance(raw_v, str):
-                vl = raw_v.strip().lower()
-                if vl in ("satisfied", "true", "yes", "proved", "holds", "已满足"):
-                    status_map[k] = "satisfied"
-                elif vl in ("unsatisfied", "false", "no", "violated", "fails", "未满足", "不满足"):
-                    status_map[k] = "unsatisfied"
-                elif vl in ("unproved", "unknown", "pending", "open", "尚未证明", "待证", "未知"):
-                    status_map[k] = "unproved"
-                else:
-                    # Value itself names a condition, e.g. time_domain="continuous_time"
-                    status_map[vl] = "satisfied"
-                    status_map[k] = vl
-
-        # Build conflict lookup from EXCLUSIVE_PREDICATE_PAIRS
-        exclusive_of: dict[str, set[str]] = {}
-        for a, b in EXCLUSIVE_PREDICATE_PAIRS:
-            exclusive_of.setdefault(a, set()).add(b)
-            exclusive_of.setdefault(b, set()).add(a)
-
-        satisfied: list[str] = []
-        conflicts: list[dict[str, str]] = []
-        unverified: list[str] = []
-
-        for pred in required_preds:
-            st = status_map.get(pred)
-            if st == "satisfied":
-                satisfied.append(pred)
-                continue
-            if st == "unsatisfied":
-                conflicts.append(
-                    {
-                        "predicate": pred,
-                        "kind": "explicitly_unsatisfied",
-                        "reason": f"Theorem requires '{pred}', which is marked unsatisfied in the current model.",
-                    }
-                )
-                continue
-            # Check mutually exclusive active condition in model_context
-            rival_hits = [
-                other for other in exclusive_of.get(pred, set()) if status_map.get(other) == "satisfied"
-            ]
-            if rival_hits:
-                conflicts.append(
-                    {
-                        "predicate": pred,
-                        "kind": "domain_conflict",
-                        "reason": f"Theorem assumes '{pred}', conflicting with current model condition {rival_hits}.",
-                    }
-                )
-                continue
-            unverified.append(pred)
-
-        # Also surface any model conditions explicitly marked unproved (e.g. uniformly_integrable)
-        model_unproved = [k for k, v in status_map.items() if v == "unproved" and k not in unverified]
+        result = match_conditions(obj["conditions"], model_context or {})
+        active_rivals = result.pop("active_rivals")
+        manual = result["manual_checks"]
+        if not obj["verification"]["source_current"]:
+            manual.append(f"Recheck source version: {obj['source_status']}.")
 
         # Quantifier order check (e.g. pointwise ['forall','exists'] vs uniform ['exists','forall'])
         thm_q = list(obj["quantifiers"])
@@ -830,132 +789,78 @@ class KnowledgeStore:
             extract_quantifiers(target_statement) if target_statement else []
         )
         quantifier_mismatch: dict[str, Any] | None = None
-        if thm_q and tgt_q and thm_q[: len(tgt_q)] != tgt_q:
+        if thm_q and tgt_q and thm_q[:len(tgt_q)] != tgt_q:
             quantifier_mismatch = {
-                "theorem_quantifiers": thm_q,
-                "target_quantifiers": tgt_q,
-                "reason": (
-                    f"Quantifier order mismatch: theorem has {thm_q}, while target requires {tgt_q}. "
-                    "Do not upgrade a pointwise/parameter-dependent bound to a uniform bound."
-                ),
+                "theorem_quantifiers": thm_q, "target_quantifiers": tgt_q,
+                "reason": "A pointwise or parameter-dependent bound cannot justify a uniform bound.",
             }
+            if thm_q[:2] != ["forall", "exists"] or tgt_q[:2] != ["exists", "forall"]:
+                quantifier_mismatch["reason"] = "Confirm quantifier direction and the binding of each variable."
+                manual.append(quantifier_mismatch["reason"])
+        elif tgt_q and not thm_q:
+            manual.append("No matching theorem quantifiers were extracted.")
 
-        # Determine verdict honestly
-        if conflicts or quantifier_mismatch:
+        conflict = result["conflicts"] or (
+            quantifier_mismatch and thm_q[:2] == ["forall", "exists"] and tgt_q[:2] == ["exists", "forall"]
+        )
+        if conflict:
             verdict = "INAPPLICABLE"
-        elif unverified or model_unproved:
-            verdict = "CONDITIONAL_MISSING_OBLIGATIONS"
-        elif not required_preds:
+        elif manual or not obj["predicates"]:
             verdict = "MANUAL_CHECK_REQUIRED"
+        elif result["missing_obligations"]:
+            verdict = "CONDITIONAL_MISSING_OBLIGATIONS"
         else:
             verdict = "CANDIDATE_APPLICABLE_NEEDS_SOURCE_CHECK"
 
-        recommended_queries: list[str] = []
-        if conflicts:
-            active_rivals = [
-                k for k, v in status_map.items() if v == "satisfied" and k in exclusive_of
-            ]
-            if active_rivals or model_unproved:
-                recommended_queries.append(
-                    f"{obj['title']} " + " ".join(sorted(set(active_rivals + model_unproved)))
-                )
-
-        next_actions: list[str] = []
-        if verdict == "INAPPLICABLE":
-            next_actions.append("Do NOT cite or apply this theorem directly; search for a version matching the model's domain/quantifiers or prove a bridging lemma.")
-        if unverified or model_unproved:
-            next_actions.append(f"Discharge proof obligations before using: {sorted(set(unverified + model_unproved))}.")
+        recommended_queries = []
+        if result["conflicts"] and active_rivals:
+            recommended_queries.append(f"{obj['title']} " + " ".join(active_rivals))
+        next_actions = list(manual)
+        if conflict:
+            next_actions.append("Do not apply directly. Find a compatible theorem or prove a bridging lemma.")
+        if result["missing_obligations"]:
+            next_actions.append(f"Discharge proof obligations before using: {result['missing_obligations']}.")
         if not obj["verification"].get("source_checked"):
-            next_actions.append(f"Run verify-source on {object_id} to confirm theorem wording, edition, and page against the original document.")
+            next_actions.append(f"Run verify-source on {obj['reference']} and review the original wording and number.")
 
         return {
-            "object_id": object_id,
-            "theorem_title": obj["title"],
-            "source": obj["source"],
-            "verdict": verdict,
-            "proof_verdict": None,
-            "satisfied": satisfied,
-            "conflicts": conflicts,
-            "missing_obligations": sorted(set(unverified + model_unproved)),
-            "quantifier_mismatch": quantifier_mismatch,
-            "verification": obj["verification"],
-            "counterexample_refs": obj["counterexample_refs"],
-            "recommended_queries": recommended_queries,
-            "next_actions": next_actions,
+            "object_id": obj["id"], "reference": obj["reference"],
+            "theorem_title": obj["title"], "source": obj["source"], "source_status": obj["source_status"],
+            "verdict": verdict, "proof_verdict": None,
+            **result, "conditions": obj["conditions"], "quantifier_mismatch": quantifier_mismatch,
+            "verification": obj["verification"], "counterexample_refs": obj["counterexample_refs"],
+            "recommended_queries": recommended_queries, "next_actions": next_actions,
         }
 
     def verify_source(self, object_id: str, *, mark_checked: bool = False) -> dict[str, Any]:
-        """Verify stored object text against stored verbatim page snapshot and current source file on disk."""
-        row = self._conn.execute("SELECT * FROM objects WHERE id = ?", (object_id,)).fetchone()
-        if row is None:
-            raise KeyError(f"Math object not found: {object_id}")
-        doc = self._conn.execute("SELECT * FROM documents WHERE doc_id = ?", (row["doc_id"],)).fetchone()
-        assert doc is not None
-
-        page_match = False
-        if row["pdf_page"] is not None:
-            p_rows = self._conn.execute(
-                "SELECT text FROM pages WHERE doc_id = ? AND pdf_page BETWEEN ? AND ? ORDER BY pdf_page",
-                (row["doc_id"], row["pdf_page"], row["pdf_page_end"] or row["pdf_page"]),
-            ).fetchall()
-            joined = normalize_statement(" ".join(r["text"] for r in p_rows))
-            needle = normalize_statement(row["original_text"])[:180]
-            page_match = bool(needle and needle in joined)
-        else:
-            p_row = self._conn.execute(
-                "SELECT text FROM pages WHERE doc_id = ? AND pdf_page = 1", (row["doc_id"],)
-            ).fetchone()
-            if p_row is not None:
-                needle = row["original_text"].strip()[:180]
-                page_match = bool(needle and needle in p_row["text"])
-
-        src_path = Path(doc["source_path"])
-        file_status = "MISSING"
-        current_sha: str | None = None
-        if src_path.is_file():
-            current_sha = sha256_bytes(src_path.read_bytes())
-            file_status = "MATCH" if current_sha == doc["sha256"] else "MODIFIED_STALE"
-
-        if not page_match:
-            status = "EXCERPT_MISMATCH"
-        elif file_status == "MISSING":
-            status = "SNAPSHOT_OK_SOURCE_FILE_MISSING"
-        elif file_status == "MODIFIED_STALE":
-            status = "SOURCE_MODIFIED_STALE"
-        else:
-            status = "VERIFIED_EXACT"
-
-        verification = json.loads(row["verification_json"])
-        if mark_checked and not self.read_only and status == "VERIFIED_EXACT":
+        """Compare the full extracted span, frozen locator, current revision and disk SHA-256."""
+        row = revisions.resolve(self._conn, object_id)
+        doc = revisions.document(self._conn, row)
+        pages = revisions.source_pages(self._conn, row, doc)
+        result = revisions.inspect_source(row, doc, pages, {})
+        if mark_checked and not self.read_only and result["status"] == "VERIFIED_EXACT":
+            verification = json.loads(row["verification_json"])
             verification["source_checked"] = True
             with self._conn:
-                self._conn.execute(
-                    "UPDATE objects SET verification_json = ? WHERE id = ?",
-                    (json.dumps(verification, ensure_ascii=False), object_id),
+                updated = self._conn.execute(
+                    "UPDATE objects SET verification_json=? WHERE id=? AND revision="
+                    "(SELECT revision FROM documents WHERE doc_id=objects.doc_id)",
+                    (json.dumps(verification, ensure_ascii=False), row["id"]),
                 )
+                if updated.rowcount != 1:
+                    raise RuntimeError("Source revision changed during verification, retry with its pinned reference.")
+            result["verification"].update(source_checked=True, source_checked_historically=True)
 
         return {
-            "object_id": object_id,
-            "status": status,
-            "excerpt_in_stored_snapshot": page_match,
-            "disk_file_status": file_status,
-            "recorded_sha256": doc["sha256"],
-            "current_sha256": current_sha,
+            "object_id": row["id"], "reference": revisions.reference(row), **result,
             "source": {
-                "document_id": doc["doc_id"],
-                "source_path": doc["source_path"],
-                "source_type": doc["source_type"],
-                "parser_used": doc["parser_used"],
-                "truncated_document": bool(doc["truncated"]),
-                "pdf_page": row["pdf_page"],
-                "pdf_page_end": row["pdf_page_end"],
-                "printed_page": row["printed_page"],
-                "line_start": row["line_start"],
-                "line_end": row["line_end"],
-                "chapter": row["chapter"],
-                "theorem_number": row["number"],
+                "document_id": doc["doc_id"], "revision": row["revision"], "current_revision": doc["current_revision"],
+                "source_path": doc["source_path"], "source_type": doc["source_type"],
+                "parser_used": doc["parser_used"], "truncated_document": bool(doc["truncated"]),
+                "pdf_page": row["pdf_page"], "pdf_page_end": row["pdf_page_end"],
+                "printed_page": row["printed_page"], "line_start": row["line_start"], "line_end": row["line_end"],
+                "chapter": row["chapter"], "theorem_number": row["number"], "label": row["label"],
             },
-            "verification": verification,
             "proof_verdict": None,
         }
 
@@ -965,16 +870,20 @@ class KnowledgeStore:
         Never silently drops predicates, quantifiers, verification flags, or counterexample refs.
         """
         obj = self.get(object_id)
+        object_id = obj["id"]
         g = self.graph(object_id, depth=1, direction="both")
         neighbors = [n for n in g["nodes"] if n["id"] != object_id]
 
         core: dict[str, Any] = {
             "store_role": STORE_ROLE,
             "id": obj["id"],
+            "reference": obj["reference"],
+            "source_status": obj["source_status"],
             "type": obj["type"],
             "title": obj["title"],
             "source": {
                 "document_id": obj["source"]["document_id"],
+                "revision": obj["source"]["revision"],
                 "chapter": obj["source"]["chapter"],
                 "theorem_number": obj["source"]["theorem_number"],
                 "pdf_page": obj["source"]["pdf_page"],
@@ -1022,14 +931,21 @@ class KnowledgeStore:
     def stats(self) -> dict[str, Any]:
         docs = self._conn.execute("SELECT * FROM documents ORDER BY doc_id").fetchall()
         type_rows = self._conn.execute(
-            "SELECT obj_type, COUNT(*) AS c FROM objects GROUP BY obj_type ORDER BY obj_type"
+            "SELECT obj_type, COUNT(*) AS c FROM objects o JOIN documents d "
+            "ON o.doc_id=d.doc_id AND o.revision=d.revision GROUP BY obj_type ORDER BY obj_type"
         ).fetchall()
-        edge_cnt = self._conn.execute("SELECT COUNT(*) AS c FROM edges").fetchone()["c"]
+        edge_cnt = self._conn.execute(
+            "SELECT COUNT(*) AS c FROM edges e JOIN objects o ON e.src_id=o.id "
+            "JOIN documents d ON o.doc_id=d.doc_id AND o.revision=d.revision"
+        ).fetchone()["c"]
         page_cnt = self._conn.execute("SELECT COUNT(*) AS c FROM pages").fetchone()["c"]
         truncated = [d["doc_id"] for d in docs if d["truncated"]]
+        version = int(self._conn.execute("SELECT value FROM kb_meta WHERE key='schema_version'").fetchone()[0])
+        archived = self._conn.execute("SELECT COUNT(*) FROM archived_documents").fetchone()[0] if version > 1 else 0
         return {
             "store_role": STORE_ROLE,
-            "schema_version": SCHEMA_VERSION,
+            "schema_version": version,
+            "archived_revisions_count": archived,
             "db_path": str(self.db_path),
             "documents_count": len(docs),
             "pages_count": page_cnt,
@@ -1056,6 +972,7 @@ class KnowledgeStore:
         """Audit KB health: truncated textbooks, stale source files, orphan proofs, unreviewed claims."""
         issues: list[dict[str, Any]] = []
         docs = self._conn.execute("SELECT * FROM documents").fetchall()
+        disk_cache: dict[str, str | None] = {}
         for d in docs:
             if d["truncated"]:
                 issues.append(
@@ -1067,6 +984,7 @@ class KnowledgeStore:
                     }
                 )
             p = Path(d["source_path"])
+            disk_cache[str(p)] = sha256_bytes(p.read_bytes()) if p.is_file() else None
             if not p.is_file():
                 issues.append(
                     {
@@ -1076,7 +994,7 @@ class KnowledgeStore:
                         "detail": f"Original file not found at {d['source_path']}.",
                     }
                 )
-            elif sha256_bytes(p.read_bytes()) != d["sha256"]:
+            elif disk_cache[str(p)] != d["sha256"]:
                 issues.append(
                     {
                         "severity": "WARNING",
@@ -1088,7 +1006,7 @@ class KnowledgeStore:
 
         orphan_proofs = self._conn.execute(
             """
-            SELECT o.id, o.doc_id FROM objects o
+            SELECT o.id, o.doc_id FROM objects o JOIN documents d ON o.doc_id=d.doc_id AND o.revision=d.revision
             WHERE o.obj_type = 'proof'
               AND NOT EXISTS (SELECT 1 FROM edges e WHERE e.src_id = o.id AND e.edge_type = 'proves')
             """
@@ -1105,9 +1023,11 @@ class KnowledgeStore:
             )
 
         unreviewed_cnt = 0
-        for row in self._conn.execute("SELECT verification_json FROM objects").fetchall():
-            v = json.loads(row["verification_json"])
-            if not v.get("source_checked"):
+        for row in self._conn.execute(
+            "SELECT o.* FROM objects o JOIN documents d ON o.doc_id=d.doc_id AND o.revision=d.revision"
+        ):
+            if (not json.loads(row["verification_json"]).get("source_checked")
+                    or not self._row_to_object_dict(row, disk_cache=disk_cache)["verification"]["source_checked"]):
                 unreviewed_cnt += 1
 
         return {

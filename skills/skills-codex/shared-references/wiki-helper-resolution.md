@@ -5,6 +5,12 @@ CC mirror at `../shared-references/wiki-helper-resolution.md`, adapted
 for Codex's install layout (the helper may live under
 `~/.codex/skills/research-wiki/` for global installs).
 
+For `add_claim`, `check_claim` and rebuilding a versioned Wiki, resolve the
+helper from the ARIS checkout. It uses `tools/claim_ledger.py` and
+`skills/aris-analysis/scripts/routes.py` from that checkout. If only the
+paper helper was copied into the project, set `WIKI_SCRIPT` to the checkout's
+`tools/research_wiki.py` before working with claims.
+
 ## The chain
 
 ```bash

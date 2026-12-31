@@ -1,0 +1,30 @@
+{
+  "study": "synthetic-two-state-v1",
+  "model": "fixture-v1",
+  "budget": {
+    "tokens": 1000,
+    "elapsed_ms": 10000
+  },
+  "development_tasks": [
+    "training-market"
+  ],
+  "memory_records": {
+    "adaptedness@1": {
+      "source_task": "training-market",
+      "check": "measurability",
+      "mistake": "lookahead"
+    }
+  },
+  "holdout": {
+    "market-a": {
+      "family": "two-state-finance",
+      "expected": "counterexample",
+      "repeat_of": "adaptedness@1"
+    },
+    "market-b": {
+      "family": "two-state-finance",
+      "expected": "proved",
+      "repeat_of": null
+    }
+  }
+}

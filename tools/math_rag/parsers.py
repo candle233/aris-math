@@ -15,10 +15,10 @@ from .schema import (
     EdgeRecord,
     MathObjectRecord,
     PageRecord,
-    extract_assumptions_and_conclusions,
+    condition_name,
+    extract_conditions,
     extract_formula_segments,
     extract_formula_tokens,
-    extract_predicates,
     extract_quantifiers,
     normalize_statement,
     normalize_whitespace,
@@ -109,14 +109,17 @@ def _build_object(
     original_text: str,
     latex_text: str | None = None,
     raw_refs: list[str] | None = None,
+    header_end: int = 0,
 ) -> MathObjectRecord:
     abbr = TYPE_ABBREV.get(obj_type, "OBJ")
     obj_id = f"{doc_id}-{abbr}-{seq:04d}"
     orig = original_text.strip()
     ltx = (latex_text if latex_text is not None else orig).strip()
     norm = normalize_statement(orig)
-    assumptions, conclusions = extract_assumptions_and_conclusions(orig, obj_type)
-    predicates = extract_predicates(orig)
+    assumptions, conclusions, conditions = extract_conditions(orig, obj_type, header_end=header_end)
+    predicates = list(dict.fromkeys(
+        condition_name(c) for c in conditions if c["role"] == "premise" and not c["ambiguous"]
+    ))
     quantifiers = extract_quantifiers(orig)
     formula_tokens = extract_formula_tokens(ltx or orig)
     return MathObjectRecord(
@@ -138,6 +141,7 @@ def _build_object(
         normalized_text=norm,
         assumptions=assumptions,
         predicates=predicates,
+        conditions=conditions,
         conclusions=conclusions,
         quantifiers=quantifiers,
         formula_tokens=formula_tokens,
@@ -148,67 +152,67 @@ def _build_object(
 def _link_objects_and_edges(objects: list[MathObjectRecord]) -> list[EdgeRecord]:
     """Resolve label/number references and attach proofs, remarks, and counterexamples."""
     edges: list[EdgeRecord] = []
-    by_label: dict[str, MathObjectRecord] = {}
-    by_number_key: dict[str, MathObjectRecord] = {}
+    by_label: dict[str, MathObjectRecord | None] = {}
+    by_number: dict[tuple[str, str], MathObjectRecord | None] = {}
     for obj in objects:
+        # Duplicate labels or printed numbers are ambiguous, never pick the last occurrence.
         if obj.label:
-            by_label[obj.label] = obj
+            by_label[obj.label] = obj if obj.label not in by_label else None
         if obj.number:
-            by_number_key[f"{obj.obj_type}:{obj.number.lower()}"] = obj
-            by_number_key[obj.number.lower()] = obj
+            key = (obj.obj_type, obj.number.lower())
+            by_number[key] = obj if key not in by_number else None
 
+    cite_re = re.compile(
+        r"\b(Definition|Assumption|Lemma|Theorem|Proposition|Corollary|Remark|Example|Counterexample)"
+        r"[\s~]+([A-Z]?\d+(?:\.\d+)*[a-z]?)\b", re.I,
+    )
+    claim_types = ("theorem", "lemma", "proposition", "corollary")
+    proof_header = re.compile(
+        r"(?:proof\s+of\s+)?(?:(theorem|lemma|proposition|corollary)[\s~]+)?"
+        r"(?:\\(?:ref|cref|autoref)\{([^}]+)\}|([A-Z]?\d+(?:\.\d+)*[a-z]?))\.?", re.I
+    )
     prev_claim: MathObjectRecord | None = None
     for obj in objects:
-        resolved_deps: list[str] = []
-        # 1. Resolve explicit \ref labels
-        for ref in obj.dependencies:
-            target = by_label.get(ref)
-            if target and target.id != obj.id:
-                resolved_deps.append(target.id)
-                edge_type = "proves" if obj.obj_type == "proof" else (
-                    "boundary_for" if obj.obj_type == "counterexample" else "references"
-                )
-                edges.append(EdgeRecord(src_id=obj.id, dst_id=target.id, edge_type=edge_type, note=f"ref:{ref}"))
-                if obj.obj_type == "proof" and obj.id not in target.proof_refs:
-                    target.proof_refs.append(obj.id)
-                if obj.obj_type == "counterexample" and obj.id not in target.counterexample_refs:
-                    target.counterexample_refs.append(obj.id)
+        owner = None
+        if obj.obj_type == "proof":
+            heading = proof_header.fullmatch(obj.title)
+            if heading:
+                kind, label, number = heading.groups()
+                if label:
+                    owner = by_label.get(label.strip())
+                elif kind:
+                    owner = by_number.get((kind.lower(), number.lower()))
+                if owner and owner.obj_type in claim_types and (not kind or kind.lower() == owner.obj_type):
+                    edges.append(EdgeRecord(obj.id, owner.id, "proves", "explicit proof heading"))
+                    owner.proof_refs.append(obj.id)
+                else:
+                    owner = None
 
-        # 2. Resolve textual citations like "Theorem 3.4", "Lemma 3.3", "Assumption 3.2", "Definition 3.1"
-        cite_re = re.compile(
-            r"\b(Definition|Assumption|Lemma|Theorem|Proposition|Corollary|Remark|Example|Counterexample)\s+([A-Z]?\d+(?:\.\d+)*)",
-            re.IGNORECASE,
-        )
+        refs = [(by_label.get(ref), f"ref:{ref}") for ref in obj.dependencies]
         for m in cite_re.finditer(obj.title + " " + obj.original_text):
-            kind = ENV_TYPE_MAP.get(m.group(1).lower(), m.group(1).lower())
+            kind = ENV_TYPE_MAP[m.group(1).lower()]
             num = m.group(2).lower()
-            target = by_number_key.get(f"{kind}:{num}")
-            if target and target.id != obj.id:
-                if target.id not in resolved_deps:
-                    resolved_deps.append(target.id)
-                edge_type = "proves" if obj.obj_type == "proof" else (
-                    "boundary_for" if obj.obj_type == "counterexample" else (
-                        "explains" if obj.obj_type == "remark" else "depends_on"
-                    )
-                )
-                edges.append(EdgeRecord(src_id=obj.id, dst_id=target.id, edge_type=edge_type, note=f"cite:{kind} {num}"))
-                if obj.obj_type == "proof" and obj.id not in target.proof_refs:
-                    target.proof_refs.append(obj.id)
-                if obj.obj_type == "counterexample" and obj.id not in target.counterexample_refs:
+            refs.append((by_number.get((kind, num)), f"cite:{kind} {num}"))
+
+        resolved_deps: set[str] = set()
+        for target, note in refs:
+            if target is None or target is owner or target.id == obj.id:
+                continue
+            resolved_deps.add(target.id)
+            edge_type = "references" if note.startswith("ref:") else "depends_on"
+            if obj.obj_type == "counterexample":
+                edge_type = "boundary_for"
+                if obj.id not in target.counterexample_refs:
                     target.counterexample_refs.append(obj.id)
+            elif obj.obj_type == "remark":
+                edge_type = "explains"
+            edges.append(EdgeRecord(obj.id, target.id, edge_type, note))
 
-        # 3. Implicit adjacency linking for unlabelled proofs / remarks
-        if obj.obj_type == "proof" and not resolved_deps and prev_claim is not None:
-            resolved_deps.append(prev_claim.id)
-            edges.append(EdgeRecord(src_id=obj.id, dst_id=prev_claim.id, edge_type="proves", note="adjacent"))
-            if obj.id not in prev_claim.proof_refs:
-                prev_claim.proof_refs.append(obj.id)
-        elif obj.obj_type == "remark" and not resolved_deps and prev_claim is not None:
-            resolved_deps.append(prev_claim.id)
-            edges.append(EdgeRecord(src_id=obj.id, dst_id=prev_claim.id, edge_type="explains", note="adjacent"))
-
-        obj.dependencies = sorted(set(resolved_deps))
-        if obj.obj_type in ("theorem", "lemma", "proposition", "corollary", "definition", "assumption"):
+        if obj.obj_type == "remark" and not resolved_deps and prev_claim:
+            resolved_deps.add(prev_claim.id)
+            edges.append(EdgeRecord(obj.id, prev_claim.id, "explains", "adjacent"))
+        obj.dependencies = sorted(resolved_deps)
+        if obj.obj_type in (*claim_types, "definition", "assumption"):
             prev_claim = obj
 
     # Deduplicate edges
@@ -451,7 +455,7 @@ def _segment_paged_text(
         obj_type = ENV_TYPE_MAP.get(kind_raw.lower()) or ENV_TYPE_MAP.get(kind_raw)
         if not obj_type:
             continue
-        start = m.start()
+        start = m.start() + len(m.group()) - len(m.group().lstrip(" \t"))
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(full_text)
         # Bound non-proof blocks cleanly if a huge trailing prose section follows (e.g. next chapter)
         block = full_text[start:end].strip()
@@ -478,6 +482,7 @@ def _segment_paged_text(
         if not opt_title:
             opt_title = f"{kind_raw} {num}".strip() if num else kind_raw
 
+        end = start + len(block)
         p_start, printed_start = offset_to_page(start)
         p_end, _ = offset_to_page(max(start, end - 1))
         seq += 1
@@ -497,6 +502,7 @@ def _segment_paged_text(
                 line_start=None,
                 line_end=None,
                 original_text=block,
+                header_end=m.start("rest") - start,
                 latex_text=" ; ".join(extract_formula_segments(block)) or block,
             )
         )
@@ -798,6 +804,10 @@ def parse_pdf_file(
     max_pages: int | None = None,
 ) -> tuple[DocumentRecord, list[PageRecord], list[MathObjectRecord], list[EdgeRecord]]:
     """Parse a PDF across ALL pages by default (never silently capped at 3 or 50 pages)."""
+    if max_pages is not None and max_pages <= 0:
+        raise ValueError("max_pages must be positive")
+    if max_pages is not None and parser in ("mineru", "docling"):
+        raise ValueError(f"{parser} does not support max_pages, use a full import or a native PDF adapter")
     raw_bytes = path.read_bytes()
     did = make_doc_id(path, doc_id)
 

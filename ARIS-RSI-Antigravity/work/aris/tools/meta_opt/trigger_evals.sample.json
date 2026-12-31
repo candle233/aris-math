@@ -1,0 +1,87 @@
+{
+  "_README": "Query set for trigger_eval.py. Top-level keys without '_' are real ARIS skill names mapped to genuine intent paraphrases (EN + ZH) that SHOULD trigger that skill without quoting trigger phrases verbatim. Underscore-prefixed control keys (_negative_controls, _near_miss_controls) support non-trigger and adjacent-intent confusion evaluation without affecting basic skill-inventory schemas.",
+  "proof-checker": [
+    "walk through my theorem derivation in the draft and hunt for logical gaps or hidden assumptions",
+    "verify whether every inequality step in this LaTeX proof actually holds",
+    "帮我逐行核查这份定理推导里有没有跳步、漏条件或者量词漏洞",
+    "这篇手稿的证明过程感觉有点虚，请做一次严格的数学逻辑把关"
+  ],
+  "lean-formalize": [
+    "encode this lemma in Lean 4 and confirm it compiles cleanly with no custom axioms",
+    "finish the remaining sorry goals in our Lean workspace and check transitive axioms",
+    "把这个引理改写成 Lean 4 形式化证明，检查是否能通过内核编译且不引入额外公理",
+    "帮我把这份半成品 Lean 证明补完，并核对形式目标是不是真的对应原命题"
+  ],
+  "research-lit": [
+    "find me recent papers on this topic",
+    "what has been published about diffusion language models lately",
+    "pull together related work for my intro section",
+    "梳理一下近两年关于随机控制与最优传输结合的代表性文献脉络"
+  ],
+  "novelty-check": [
+    "has anyone already done this idea?",
+    "is my approach actually new or is it in the literature already",
+    "check if this contribution is novel before I build it",
+    "在投入推导前先确认一下，这个对偶松弛思路是不是已经被已有论文发表过了"
+  ],
+  "citation-audit": [
+    "make sure every reference in my paper is real and correctly attributed",
+    "verify the bibliography before submission",
+    "did I hallucinate any citations in this draft",
+    "投稿前逐条核对参考文献的作者、年份和正文引用语境是否真实一致"
+  ],
+  "kill-argument": [
+    "what is the single strongest reason a reviewer would reject this paper",
+    "give me the harshest rebuttal my theory paper would face",
+    "simulate reviewer 2's most damaging objection",
+    "站在一线严格审稿人的立场，找出最可能直接拒掉这篇理论稿的致命硬伤"
+  ],
+  "_near_miss_controls": [
+    {
+      "query": "prove this new proposition from scratch given assumptions A1 and A2",
+      "expected_skill": "proof-writer",
+      "confusable_with": ["proof-checker", "formula-derivation", "lean-formalize"],
+      "note": "Drafting a brand-new proof should route to proof-writer rather than proof-checker."
+    },
+    {
+      "query": "帮我把这些零散方程整理成一条连贯的公式推导链并明确前提假设",
+      "expected_skill": "formula-derivation",
+      "confusable_with": ["proof-writer", "proof-checker"],
+      "note": "Organizing scattered equations into a derivation chain belongs to formula-derivation."
+    },
+    {
+      "query": "check whether the numbers in Table 2 match our raw CSV experiment outputs",
+      "expected_skill": "paper-claim-audit",
+      "confusable_with": ["citation-audit", "experiment-audit"],
+      "note": "Paper-to-raw-result number verification belongs to paper-claim-audit, not citation-audit."
+    },
+    {
+      "query": "核查现有实验脚本有没有数据泄漏或指标归一化作弊",
+      "expected_skill": "experiment-audit",
+      "confusable_with": ["paper-claim-audit", "analyze-results"],
+      "note": "Auditing experiment integrity belongs to experiment-audit."
+    }
+  ],
+  "_negative_controls": [
+    {
+      "query": "what is the derivative of x^3 + 2x with respect to x?",
+      "expected": "none",
+      "note": "Routine calculus question; should not trigger any heavy ARIS workflow skill."
+    },
+    {
+      "query": "convert this Unix timestamp 1700000000 to an ISO UTC date string",
+      "expected": "none",
+      "note": "Plain utility task; no ARIS skill needed."
+    },
+    {
+      "query": "用两句话解释一下 Python 里 list 和 tuple 的主要区别",
+      "expected": "none",
+      "note": "Basic programming Q&A in Chinese; no ARIS skill should fire."
+    },
+    {
+      "query": "把下面这段英文邮件润色得更礼貌一些：Thanks for sending the schedule.",
+      "expected": "none",
+      "note": "General email phrasing; should not false-trigger paper-write or rebuttal."
+    }
+  ]
+}

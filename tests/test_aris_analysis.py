@@ -17,11 +17,13 @@ EXPECTED_REL_FILES = {
     "agents/openai.yaml",
     "assets/icon.svg",
     "references/audit.md",
+    "references/loop.md",
     "references/CompactUniform.lean",
     "references/functional.md",
     "references/measure.md",
     "references/real.md",
     "scripts/routes.py",
+    "scripts/loop.py",
     "scripts/scales.py",
 }
 

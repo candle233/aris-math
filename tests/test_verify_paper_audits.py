@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -43,6 +45,8 @@ def _write_audits(
     acceptance: str | None = None,
     reviewer_reasoning: str | None = "xhigh",
 ) -> None:
+    source = paper / "main.tex"
+    source.write_text("Theorem 1", encoding="utf-8")
     trace = paper / ".aris" / "traces" / "audit"
     trace.mkdir(parents=True)
     (trace / "response.md").write_text("review\n", encoding="utf-8")
@@ -57,7 +61,8 @@ def _write_audits(
             "verdict": verdict,
             "reason_code": "test",
             "summary": "fixture",
-            "audited_input_hashes": {},
+            "audit_scope": {"required_inputs": ["main.tex"], "exceptions": {}},
+            "audited_input_hashes": {"main.tex": hashlib.sha256(source.read_bytes()).hexdigest()},
             "trace_path": ".aris/traces/audit",
             "agent_id": "agent_019f",
             "reviewer_model": selected_reviewer,
@@ -147,8 +152,7 @@ def test_non_object_json_artifact_blocks():
 
 
 def test_pipe_injection_in_verdict_cannot_forge_pass():
-    # artifact text reaches bash through a |-delimited protocol; a verdict
-    # crafted with separators must not smuggle a PASS or hide issues
+    # A verdict crafted with separators must not smuggle a PASS or hide issues.
     def inject(paper):
         first = sorted(AUDITS)[0]
         art = json.loads((paper / first).read_text())
@@ -278,6 +282,223 @@ def test_null_actual_model_blocks_even_when_reasoning_is_legitimately_unknown():
     assert report["overall_assurance"] == "blocked"
     assert all(any("unrecognized_model_family" in issue for issue in row["issues"])
                for row in report["audits"])
+
+
+def _check_paper(paper: Path, expected_code: int, *, mode="submission", inventory=False):
+    args = ["bash", str(VERIFIER), str(paper), "--assurance", mode]
+    if inventory:
+        args.append("--manifest-only")
+    result = subprocess.run(args, cwd=REPO_ROOT, capture_output=True, encoding="utf-8")
+    assert result.returncode == expected_code, result.stderr
+    filename = "audit-input-manifest.json" if inventory else "audit-verifier-report.json"
+    report = json.loads((paper / ".aris" / filename).read_text(encoding="utf-8"))
+    if not inventory and expected_code == 1:
+        assert report["overall_assurance"] == "blocked"
+        assert report["submission_blocking"] is True
+    return report
+
+
+def _set_inputs(paper: Path, names):
+    # Compute expected hashes independently of the verifier's manifest.
+    for filename in AUDITS:
+        path = paper / filename
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["audit_scope"] = {"required_inputs": list(names), "exceptions": {}}
+        data["audited_input_hashes"] = {
+            name: "sha256:" + hashlib.sha256((paper / name).read_bytes()).hexdigest()
+            for name in names
+        }
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_s1_to_s5_included_theorem_must_be_fresh_and_covered_before_and_after_edit():
+    with tempfile.TemporaryDirectory() as d:
+        paper = Path(d)
+        _write_audits(paper, "cross-family")
+        (paper / "main.tex").write_text(r"\input{theorem.tex}", encoding="utf-8")
+        theorem = paper / "theorem.tex"
+        theorem.write_text("$1=1$", encoding="utf-8")
+        _set_inputs(paper, ["main.tex", "theorem.tex"])
+        report = _check_paper(paper, 0)
+        assert report["overall_assurance"] == "accepted"
+        assert all(row["coverage"]["status"] == "complete" for row in report["audits"])
+
+        theorem.write_text("$1=2$", encoding="utf-8")
+        stale = _check_paper(paper, 1)
+        for row in stale["audits"]:
+            assert row["status"] == "STALE"
+            assert row["coverage"]["stale_inputs"] == ["theorem.tex"]
+            assert row["coverage"]["covered_inputs"] == ["main.tex"]
+
+        # Neither the four reviewers nor a tampered prior inventory can
+        # override current discovery, even before the omitted file changes.
+        _set_inputs(paper, ["main.tex"])
+        (paper / ".aris" / "audit-input-manifest.json").write_text('{"required_inputs":["main.tex"]}')
+        for claim in ("$1=1$", "$1=2$"):
+            theorem.write_text(claim, encoding="utf-8")
+            report = _check_paper(paper, 1)
+            for row in report["audits"]:
+                assert row["status"] == "INCOMPLETE_COVERAGE"
+                assert row["coverage"]["status"] == "partial"
+                assert row["coverage"]["covered_inputs"] == ["main.tex"]
+                assert row["coverage"]["missing_inputs"] == ["theorem.tex"]
+
+
+def test_empty_hashes_and_blank_or_empty_traces_cannot_pass_even_for_not_applicable():
+    with tempfile.TemporaryDirectory() as d:
+        paper = Path(d)
+        _write_audits(paper, "cross-family", verdict="NOT_APPLICABLE")
+        path = paper / "CITATION_AUDIT.json"
+        data = json.loads(path.read_text())
+        path.write_text(json.dumps(dict(data, audited_input_hashes={})))
+        row = _check_paper(paper, 1)["audits"][2]
+        assert "empty_audited_input_hashes" in row["issues"]
+        assert row["coverage"]["status"] == "none"
+
+        empty = paper / ".aris" / "empty"
+        (empty / "nested").mkdir(parents=True)
+        (empty / "blank.md").write_text(" \n")
+        (empty / "001-audit.meta.json").write_text('{"trace":"metadata"}')
+        (empty / "001-audit.request.json").write_text('{"prompt":"review"}')
+        (empty / ".last-call").write_text("1")
+        for trace in ("", None, " \t", ".", ".aris", ".aris/empty", ".aris/empty/blank.md",
+                      "main.tex", ".aris/audit-verifier-report.json", "absent"):
+            path.write_text(json.dumps(dict(data, trace_path=trace)))
+            report = _check_paper(paper, 1)
+            assert any(x.startswith("trace_path_") for x in report["audits"][2]["issues"])
+        draft = _check_paper(paper, 0, mode="draft")
+        assert draft["any_problem"] and draft["overall_assurance"] == "provisional"
+
+
+def test_static_inventory_follows_transitive_inputs_and_keeps_math_attachments():
+    with tempfile.TemporaryDirectory() as d:
+        paper = Path(d) / "my paper"
+        files = {
+            "main.tex": (
+                r"\input{sections/body.inc} \bibliography{refs} \includegraphics[width=1cm]{fig}"
+                "\n" r"% \input{ignored}" "\n" r"\verb|\input{ignored}|"
+            ),
+            "sections/body.inc": r"\subimport{details/}{lemma.inc} \input ../outside.txt",
+            "sections/details/lemma.inc": r"\input{sections/body.inc}",
+            "refs.bib": "citation",
+            "fig.png": "figure",
+            "tables/metrics.json": "generated",
+            "appendix/details.pdf": "math appendix",
+            "supplement.pdf": "submitted separately",
+            "proof-notes.md": "standalone proof",
+            "theory/Lemma.lean": "formal proof",
+            "proofs/justification.md": "proof",
+            ".aris/audit-inputs.json": '{"inputs":["../external.proof"]}',
+            "../outside.txt": "included",
+            "../external.proof": "registered",
+        }
+        for name, content in files.items():
+            path = paper / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        (paper / ".aris" / "prior-run.tex").write_text("unrelated")
+        inventory = _check_paper(paper, 0, inventory=True)
+        expected = {(paper / name).resolve().as_posix() if name.startswith("../") else name
+                    for name in files}
+        assert set(inventory["required_inputs"]) == expected
+        assert set(inventory["input_hashes"]) == expected
+        assert inventory["source"] == "static"
+
+
+def test_recorder_adds_dynamic_inputs_but_cannot_hide_static_inputs_or_go_stale():
+    with tempfile.TemporaryDirectory() as d:
+        paper = Path(d) / "space in path"
+        paper.mkdir()
+        _write_audits(paper, "cross-family")
+        main = paper / "main.tex"
+        main.write_text(r"\input{\dynamic} \input{visible.inc}")
+        (paper / "visible.inc").write_text("required")
+        (paper / "build").mkdir()
+        (paper / "resolved input.raw").write_text("generated")
+        assert any(issue.startswith("unresolved_reference:") for issue in
+                   _check_paper(paper, 1, inventory=True)["issues"])
+        recorder = paper / "build/main.fls"
+        recorder.write_text("INPUT main.tex\nINPUT visible.inc\n")
+        assert any(issue.startswith("unresolved_reference:") for issue in
+                   _check_paper(paper, 1, inventory=True)["issues"])
+        recorder.write_text(
+            f"PWD {paper.as_posix()}\nINPUT ./main.tex\nINPUT resolved input.raw\n"
+            "INPUT /usr/share/texlive/texmf-dist/article.cls\nOUTPUT main.pdf\n", encoding="utf-8")
+        inventory = _check_paper(paper, 0, inventory=True)
+        assert inventory["source"] == "recorder+static"
+        assert inventory["required_inputs"] == ["main.tex", "resolved input.raw", "visible.inc"]
+        _set_inputs(paper, ["main.tex", "visible.inc"])
+        report = _check_paper(paper, 1)
+        assert all(row["coverage"]["missing_inputs"] == ["resolved input.raw"]
+                   for row in report["audits"])
+        _set_inputs(paper, inventory["required_inputs"])
+        assert _check_paper(paper, 0)["overall_assurance"] == "accepted"
+        os.utime(recorder, (1, 1))
+        stale = _check_paper(paper, 1)
+        assert any(issue.startswith("stale_recorder:") for issue in stale["input_manifest"]["issues"])
+        recorder.write_text("OUTPUT main.pdf\n")
+        assert "missing_recorder_source:build/main.fls" in _check_paper(paper, 1)["input_manifest"]["issues"]
+
+
+def test_exceptions_and_audit_specific_inputs_cannot_silently_waive_partial_work():
+    with tempfile.TemporaryDirectory() as d:
+        paper = Path(d)
+        _write_audits(paper, "cross-family")
+        path = paper / "PAPER_CLAIM_AUDIT.json"
+        data = json.loads(path.read_text())
+        data["audit_scope"]["required_inputs"].append("run.json")
+        data["audit_scope"]["exceptions"] = {"run.json": "unavailable at review time"}
+        path.write_text(json.dumps(data))
+        report = _check_paper(paper, 1)
+        assert [r["coverage"]["status"] for r in report["audits"]] == [
+            "complete", "partial", "complete", "complete"]
+        row = report["audits"][1]
+        assert row["coverage"]["exceptions"] == data["audit_scope"]["exceptions"]
+        assert row["coverage"]["missing_inputs"] == ["run.json"]
+
+        data["audit_scope"]["exceptions"] = {"run.json": "  "}
+        path.write_text(json.dumps(data))
+        assert "invalid_scope_exception:run.json" in _check_paper(paper, 1)["audits"][1]["issues"]
+        data["audit_scope"]["exceptions"] = {}
+        path.write_text(json.dumps(data))
+        assert "missing_required_input:run.json" in _check_paper(paper, 1)["audits"][1]["issues"]
+
+
+def test_absent_manuscript_and_missing_literal_dependencies_block():
+    with tempfile.TemporaryDirectory() as d:
+        paper = Path(d)
+        assert "empty_input_manifest" in _check_paper(paper, 1, inventory=True)["issues"]
+        _write_audits(paper, "cross-family")
+        (paper / "main.tex").write_text(r"\include{missing}")
+        _set_inputs(paper, ["main.tex"])
+        assert "missing_reference:main.tex:missing" in _check_paper(paper, 1)["input_manifest"]["issues"]
+
+
+def test_invalid_scope_keeps_valid_partial_evidence():
+    def mutate(paper):
+        path = paper / "KILL_ARGUMENT.json"
+        data = json.loads(path.read_text())
+        data["audit_scope"]["required_inputs"].append(None)
+        data["audited_input_hashes"][" "] = "bad"
+        path.write_text(json.dumps(data))
+    result, report = _run_on(mutate)
+    assert result.returncode == 1
+    row = report["audits"][-1]
+    assert row["coverage"]["status"] == "partial"
+    assert row["coverage"]["covered_inputs"] == ["main.tex"]
+    assert "invalid_input_path" in row["issues"]
+
+
+def test_complete_v2_hashes_without_explicit_scope_are_provisional():
+    def mutate(paper):
+        path = paper / "PROOF_AUDIT.json"
+        data = json.loads(path.read_text())
+        del data["audit_scope"]
+        path.write_text(json.dumps(data))
+    result, report = _run_on(mutate)
+    assert result.returncode == 0
+    assert report["overall_assurance"] == "provisional"
+    assert report["audits"][0]["coverage"]["implicit_scope"]
 
 
 if __name__ == "__main__":

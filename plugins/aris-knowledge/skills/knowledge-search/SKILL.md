@@ -71,7 +71,7 @@ Only for the 1–3 candidates that fit the research problem:
 
 ### Step 4: Hand Off to Verification
 
-Never apply a retrieved theorem directly from search scores. Hand candidate object IDs to `/knowledge-verify` to check source integrity, assumptions, and quantifier alignment against the active model.
+Never apply a retrieved theorem directly from search scores. Save the full `reference` from each selected hit, including its revision and content digest. Pass that reference as the object ID to `/knowledge-verify` to check source integrity, assumptions, and quantifier alignment against the active model.
 
 ## Output & Guardrails
 

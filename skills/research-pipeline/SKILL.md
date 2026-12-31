@@ -7,6 +7,18 @@ allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, Skil
 
 # Full Research Pipeline: Idea → Experiments → Submission
 
+### Opt-in mathematical research
+
+Only for `--math-loop` or an explicit request for a persistent mathematical
+research loop, use [aris-analysis](../aris-analysis/SKILL.md) and its
+`scripts/loop.py` driver. If only core skills are installed, use the owning
+ARIS checkout's `tools/aris_math.py` with the same arguments. Freeze the problem,
+continue from the last committed action within the same invocation and budget,
+and hand off candidates to `proof-checker`. Do not initiate W7, paid calls or
+publication. Return the run ID, evidence, scope, open obligations and exact
+resume command. Without this opt-in, follow the existing pipeline below.
+
+
 > **Before each reviewer slot**, follow [Selectable Reviewers](../shared-references/reviewer-backends.md):
 > resolve invocation → `.aris/reviewer.json` → Claude Code default (Codex MCP)
 > with `reviewer_route.py` through the canonical helper resolver, preserving this

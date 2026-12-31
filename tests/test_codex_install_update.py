@@ -743,7 +743,8 @@ def test_smart_update_codex_archive_retired_and_declined_hint(tmp_path: Path) ->
         ["bash", str(fake_repo / "tools" / "smart_update_codex.sh"), "--local", str(local), "--apply", "--archive-retired", "--skip-new"],
         env={**os.environ, "HOME": str(home)},
     )
-    assert f"edit {declined} to reconsider" in res.stdout
+    # Git Bash joins the native Windows directory to the file with a slash.
+    assert f"edit {declined.as_posix()} to reconsider" in res.stdout.replace(os.sep, "/")
     assert not (local / "paper-poster").exists()
     assert list((home / ".aris/retired/codex").glob("*/paper-poster/SKILL.md"))
     assert (local / "gemini-search/SKILL.md").read_text() == "custom local gemini\n"

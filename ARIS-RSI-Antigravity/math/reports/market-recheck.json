@@ -1,0 +1,201 @@
+{
+  "status": "ORIGINAL_REJECTED",
+  "submitted": {
+    "action": "equilibrium",
+    "context": "QUAD@1",
+    "goal": "CLEAR@2",
+    "model_kind": "quadratic-market-v1",
+    "input_sha256": "9b33239afd9b6a07c7b444ddc7dc85be17421d0e8389bb095fc6159ff4893353",
+    "script_sha256": "2d3229bdab9d69d214b7fa1eff61ca72d483f1b15ec759f9123419adf71297b4",
+    "status": "EQUILIBRIUM_MISMATCH",
+    "details": {
+      "best_responses": {
+        "A": "1",
+        "B": "-1"
+      },
+      "nonoptimal": [
+        "A",
+        "B"
+      ],
+      "clearing_residual": "0",
+      "scope": "Fixed price-taking quadratic market. No uniqueness, stability or calibration claim."
+    },
+    "semantic_review": "PENDING",
+    "proof_verdict": null
+  },
+  "optimization_input": {
+    "kind": "box-budget-v1",
+    "context": "PRICEQP@1",
+    "goal": "BESTRESPONSE@1",
+    "terms": [
+      {
+        "id": "A",
+        "a": "2",
+        "b": "12",
+        "lower": "-1",
+        "upper": "1"
+      },
+      {
+        "id": "B",
+        "a": "1",
+        "b": "9",
+        "lower": "-1",
+        "upper": "1"
+      }
+    ],
+    "budget": 0,
+    "candidate": {
+      "A": 0,
+      "B": 0
+    },
+    "price": "10"
+  },
+  "optimization": {
+    "context": "PRICEQP@1",
+    "goal": "BESTRESPONSE@1",
+    "action": "kkt",
+    "status": "KKT_MISMATCH",
+    "detail": {
+      "solution": {
+        "A": "1",
+        "B": "-1"
+      },
+      "solution_price": "10",
+      "minimum": "-3/2",
+      "candidate": {
+        "A": "0",
+        "B": "0"
+      },
+      "candidate_source": "input",
+      "price_source": "input",
+      "candidate_equals_solution": false,
+      "certificate": {
+        "valid": false,
+        "feasible": true,
+        "multipliers": {
+          "A": {
+            "lower": "0",
+            "upper": "2",
+            "stationarity": "0",
+            "lower_product": "0",
+            "upper_product": "2"
+          },
+          "B": {
+            "lower": "1",
+            "upper": "0",
+            "stationarity": "0",
+            "lower_product": "1",
+            "upper_product": "0"
+          }
+        },
+        "price": "10",
+        "violations": [
+          [
+            "COMPLEMENTARITY",
+            "A"
+          ],
+          [
+            "COMPLEMENTARITY",
+            "B"
+          ]
+        ],
+        "candidate_value": "0",
+        "dual_value": "-3/2",
+        "gap": "3/2"
+      }
+    },
+    "input_sha256": "5f6c1ca7f7f9e77c499b102ecc22600fba5f9465e6776d506a3b0e556d89abb0",
+    "script_sha256": "8bba1cc486daed110f8252358542a767ddebacdf7c1df50786bb25c59d404b69",
+    "proof_verdict": null,
+    "semantic_review": "PENDING"
+  },
+  "recomputed": {
+    "context": "QUAD@1",
+    "goal": "RECOMPUTED@1",
+    "kind": "quadratic-market-v1",
+    "price": "10",
+    "supply": 0,
+    "agents": [
+      {
+        "id": "A",
+        "value": 12,
+        "penalty": 2,
+        "lower": -1,
+        "upper": 1,
+        "position": "1"
+      },
+      {
+        "id": "B",
+        "value": 9,
+        "penalty": 1,
+        "lower": -1,
+        "upper": 1,
+        "position": "-1"
+      }
+    ]
+  },
+  "recomputed_check": {
+    "action": "equilibrium",
+    "context": "QUAD@1",
+    "goal": "RECOMPUTED@1",
+    "model_kind": "quadratic-market-v1",
+    "input_sha256": "b0e1571aa3664d48361671982646c8b4d899c871cdda29fcba9d2cc1a8007271",
+    "script_sha256": "2d3229bdab9d69d214b7fa1eff61ca72d483f1b15ec759f9123419adf71297b4",
+    "status": "EQUILIBRIUM_CANDIDATE_MATCH",
+    "details": {
+      "best_responses": {
+        "A": "1",
+        "B": "-1"
+      },
+      "nonoptimal": [],
+      "clearing_residual": "0",
+      "scope": "Fixed price-taking quadratic market. No uniqueness, stability or calibration claim."
+    },
+    "semantic_review": "PENDING",
+    "proof_verdict": null
+  },
+  "price_uniqueness": null,
+  "separate_theorem": {
+    "status": "HISTORICAL_LEMMA",
+    "case": "kkt",
+    "packet": {
+      "ctx": "BOX@1",
+      "logic": "classical",
+      "assumptions": [
+        "有限指标集。变量和参数均为实数，逐项 aᵢ>0，目标 ∑(aᵢxᵢ²/2−bᵢxᵢ)，区间 lᵢ≤xᵢ≤uᵢ，总和等于 B。",
+        "给定可行 x、等式乘子 p 与非负下界和上界乘子 μ,ν，满足 aᵢxᵢ−bᵢ+p−μᵢ+νᵢ=0 和两项互补松弛。"
+      ],
+      "goal": {
+        "id": "KKT@1",
+        "ledger": "OPEN",
+        "evidence": [],
+        "more_evidence": false,
+        "statement": "在这些前提下，每个与 x 不同的可行点 y 的目标值均严格大于 x 的目标值。"
+      },
+      "routes": [],
+      "premises": {},
+      "memories": [],
+      "complete_one_hop": true,
+      "proof_verdict": null,
+      "lean": {
+        "status": "RECORDED_KERNEL_CHECK",
+        "case": "kkt",
+        "polarity": "+",
+        "relation": "direct",
+        "coverage": "有限维可分严格凸二次规划中，存在给定可行 KKT 证书可推出唯一最优。未证明证书存在、求解器实现或组合收益。",
+        "run_id": "10c9c5bcc0b54401bee9d55c3a4b1ad7",
+        "unsigned": true,
+        "semantic_review": "PENDING",
+        "proof_verdict": null
+      }
+    },
+    "scope": "Reference to a separate formal statement. No numeric input, program or financial claim is thereby verified."
+  },
+  "action": "market",
+  "input_sha256": "9b33239afd9b6a07c7b444ddc7dc85be17421d0e8389bb095fc6159ff4893353",
+  "run_input_sha256": "1dcee0963efc9934b6327812d5f812c4d2c65084e6c6ad22d1a2e98ae8f0e351",
+  "coordinator_sha256": "53e1d9f296daf05457b6ebfb55a623dcd1dedfe8b0d02fa58ba64ccb8d66c42e",
+  "proof_verdict": null,
+  "semantic_review": "PENDING",
+  "writeback": false
+}

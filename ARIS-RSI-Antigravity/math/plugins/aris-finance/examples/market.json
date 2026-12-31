@@ -1,0 +1,25 @@
+{
+  "context": "QUAD@1",
+  "goal": "CLEAR@1",
+  "kind": "quadratic-market-v1",
+  "price": 10,
+  "supply": 0,
+  "agents": [
+    {
+      "id": "A",
+      "value": 12,
+      "penalty": 2,
+      "lower": -1,
+      "upper": 1,
+      "position": 1
+    },
+    {
+      "id": "B",
+      "value": 9,
+      "penalty": 1,
+      "lower": -1,
+      "upper": 1,
+      "position": -1
+    }
+  ]
+}

@@ -26,6 +26,10 @@ python3 tools/math_rag/cli.py --db .aris/knowledge/math_kb.sqlite check-assumpti
 python3 tools/math_rag/cli.py --db .aris/knowledge/math_kb.sqlite verify-source <OBJECT_ID>
 ```
 
+Save the complete `reference` from each result. It works wherever a CLI or MCP tool accepts `object_id`. A reference pins the document, revision, object and content digest. Search covers the latest revision. A later import preserves earlier pages and proof links for direct lookup.
+
+Read [revision and verification semantics](references/schema-and-separation.md) before relying on a historical check. The [assumption checklist](references/assumption-checklist.md) shows how to supply a sequence, limit and domain for one-way implications.
+
 ### Claude Code Plugin + Optional MCP Server
 
 ```bash

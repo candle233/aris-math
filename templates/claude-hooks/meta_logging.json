@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/meta_opt/log_event.sh\"",
+            "command": "dir=\"$CLAUDE_PROJECT_DIR/.aris/tools/meta_opt\"; if [ ! -f \"$dir/log_event.sh\" ]; then dir=\"$CLAUDE_PROJECT_DIR/tools/meta_opt\"; fi; bash \"$dir/log_event.sh\"",
             "timeout": 5,
             "async": true
           }
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/meta_opt/log_event.sh\"",
+            "command": "dir=\"$CLAUDE_PROJECT_DIR/.aris/tools/meta_opt\"; if [ ! -f \"$dir/log_event.sh\" ]; then dir=\"$CLAUDE_PROJECT_DIR/tools/meta_opt\"; fi; bash \"$dir/log_event.sh\"",
             "timeout": 5,
             "async": true
           }
@@ -32,7 +32,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/meta_opt/log_event.sh\"",
+            "command": "dir=\"$CLAUDE_PROJECT_DIR/.aris/tools/meta_opt\"; if [ ! -f \"$dir/log_event.sh\" ]; then dir=\"$CLAUDE_PROJECT_DIR/tools/meta_opt\"; fi; bash \"$dir/log_event.sh\"",
             "timeout": 5,
             "async": true
           }
@@ -45,7 +45,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/meta_opt/log_event.sh\"",
+            "command": "dir=\"$CLAUDE_PROJECT_DIR/.aris/tools/meta_opt\"; if [ ! -f \"$dir/log_event.sh\" ]; then dir=\"$CLAUDE_PROJECT_DIR/tools/meta_opt\"; fi; bash \"$dir/log_event.sh\"",
             "timeout": 5,
             "async": true
           }
@@ -58,13 +58,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/meta_opt/log_event.sh\"",
+            "command": "dir=\"$CLAUDE_PROJECT_DIR/.aris/tools/meta_opt\"; if [ ! -f \"$dir/log_event.sh\" ]; then dir=\"$CLAUDE_PROJECT_DIR/tools/meta_opt\"; fi; bash \"$dir/log_event.sh\"",
             "timeout": 5,
             "async": true
           },
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/tools/meta_opt/check_ready.sh\"",
+            "command": "dir=\"$CLAUDE_PROJECT_DIR/.aris/tools/meta_opt\"; if [ ! -f \"$dir/check_ready.sh\" ]; then dir=\"$CLAUDE_PROJECT_DIR/tools/meta_opt\"; fi; bash \"$dir/check_ready.sh\"",
             "timeout": 5
           }
         ]

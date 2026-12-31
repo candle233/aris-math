@@ -80,7 +80,8 @@ class Lean4IntegrationTests(unittest.TestCase):
         # Smoke test host-agnostic command argument parser
         parser_script = LEAN4_TOOLS / "lib" / "scripts" / "parse_command_args.py"
         p = subprocess.run(
-            [sys.executable, str(parser_script), "prove", "--", "--commit=ask Foo.lean"],
+            # Keep the smoke test from writing caches into the runtime it audits.
+            [sys.executable, "-B", str(parser_script), "prove", "--", "--commit=ask Foo.lean"],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(p.returncode, 0, p.stderr)

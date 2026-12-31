@@ -1,0 +1,196 @@
+{
+  "phase": "candidate",
+  "input": "public_synthetic",
+  "source_commit": "dd23f0aa5f9af8d2c32b2a8d5e664201bacd6bec",
+  "python": "3.13.9",
+  "platform": "Windows",
+  "changed_paths": [
+    "skills/meta-apply/SKILL.md",
+    "skills/meta-optimize/SKILL.md",
+    "skills/skills-codex/meta-apply/SKILL.md",
+    "skills/skills-codex/meta-optimize/SKILL.md",
+    "templates/claude-hooks/meta_logging.json",
+    "tests/test_efficiency.py",
+    "tests/test_governance.py",
+    "tests/test_meta_opt_data_quality.py",
+    "tests/test_research_rsi.py",
+    "tools/meta_opt/bench_efficiency.py",
+    "tools/meta_opt/check_ready.sh",
+    "tools/meta_opt/event_store.py",
+    "tools/meta_opt/governance.py",
+    "tools/meta_opt/log_event.sh",
+    "tools/meta_opt/research_rsi.py",
+    "tools/meta_opt/trigger_eval.py",
+    "tools/meta_opt/trigger_evals.sample.json",
+    "tools/provenance.py"
+  ],
+  "suites": [
+    {
+      "name": "trigger",
+      "command": "python3 tests/test_trigger_eval.py",
+      "cwd": "aris",
+      "returncode": 0,
+      "passed_if_ok": 19,
+      "skipped": 0,
+      "ok": true
+    },
+    {
+      "name": "guard",
+      "command": "python3 tests/test_corpus_write_guard.py",
+      "cwd": "aris",
+      "returncode": 0,
+      "passed_if_ok": 4,
+      "skipped": 0,
+      "ok": true
+    },
+    {
+      "name": "provenance",
+      "command": "python3 tests/test_provenance.py",
+      "cwd": "aris",
+      "returncode": 0,
+      "passed_if_ok": 17,
+      "skipped": 0,
+      "ok": true
+    },
+    {
+      "name": "inventory",
+      "command": "python3 tools/check_skills_inventory.py",
+      "cwd": "aris",
+      "returncode": 0,
+      "passed_if_ok": null,
+      "skipped": 0,
+      "ok": true
+    },
+    {
+      "name": "math_quick",
+      "command": "python3 -m unittest -v",
+      "cwd": "math",
+      "returncode": 1,
+      "passed_if_ok": null,
+      "skipped": 1,
+      "ok": false,
+      "tail": "d_terms) ... ok\ntest_inverse_amplification (test_optimization.Optimizer.test_inverse_amplification) ... ok\ntest_matrix_dimensions (test_optimization.Optimizer.test_matrix_dimensions) ... ok\ntest_no_free_coordinate (test_optimization.Optimizer.test_no_free_coordinate) ... ok\ntest_plugin_contract (test_optimization.Optimizer.test_plugin_contract) ... ok\ntest_variable_space (test_optimization.Optimizer.test_variable_space) ... ok\ntest_wrong_price_does_not_disprove_primal (test_optimization.Optimizer.test_wrong_price_does_not_disprove_primal) ... ok\n\n======================================================================\nERROR: test_lean (unittest.loader._FailedTest.test_lean)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_lean\nTraceback (most recent call last):\n  File \"C:\\Users\\Mechrevo\\anaconda3\\Lib\\unittest\\loader.py\", line 396, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"C:\\Users\\Mechrevo\\anaconda3\\Lib\\unittest\\loader.py\", line 339, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"C:\\Users\\Mechrevo\\AppData\\Local\\Temp\\rsi-public-yojoimdh\\math\\test_lean.py\", line 9, in <module>\n    from unittest.mock import patch\n  File \"C:\\Users\\Mechrevo\\anaconda3\\Lib\\unittest\\mock.py\", line 27, in <module>\n    import asyncio\n  File \"C:\\Users\\Mechrevo\\anaconda3\\Lib\\asyncio\\__init__.py\", line 43, in <module>\n    from .windows_events import *\n  File \"C:\\Users\\Mechrevo\\anaconda3\\Lib\\asyncio\\windows_events.py\", line 8, in <module>\n    import _overlapped\nOSError: [WinError 10106] The requested service provider could not be loaded or initialized\n\n\n----------------------------------------------------------------------\nRan 48 tests in 1.703s\n\nFAILED (errors=1, skipped=1)\n"
+    }
+  ],
+  "probes": [
+    {
+      "id": "skill_fail",
+      "ok": true,
+      "observed": {
+        "records": 1,
+        "event": "skill_invoke",
+        "failure_detected": true,
+        "tool_identified": true
+      }
+    },
+    {
+      "id": "mcp_fail",
+      "ok": true,
+      "observed": {
+        "records": 1,
+        "event": "codex_call",
+        "failure_detected": true,
+        "tool_identified": true
+      }
+    },
+    {
+      "id": "bash_fail",
+      "ok": true,
+      "observed": {
+        "records": 1,
+        "event": "tool_failure",
+        "failure_detected": true,
+        "tool_identified": true
+      }
+    },
+    {
+      "id": "skill_ok",
+      "ok": true,
+      "observed": {
+        "records": 1,
+        "event": "skill_invoke",
+        "failure_detected": false,
+        "tool_identified": true
+      }
+    },
+    {
+      "id": "mcp_ok",
+      "ok": true,
+      "observed": {
+        "records": 1,
+        "event": "codex_call",
+        "failure_detected": false,
+        "tool_identified": true
+      }
+    },
+    {
+      "id": "global_minimization",
+      "ok": true,
+      "observed": {
+        "raw_marker_seen_in_global_meta": []
+      }
+    },
+    {
+      "id": "five_failures",
+      "ok": true,
+      "observed": {
+        "project_events": 5,
+        "reminder": false,
+        "message": ""
+      }
+    },
+    {
+      "id": "four_successes",
+      "ok": true,
+      "observed": {
+        "project_events": 4,
+        "reminder": false,
+        "message": ""
+      }
+    },
+    {
+      "id": "five_successes",
+      "ok": true,
+      "observed": {
+        "project_events": 5,
+        "reminder": true,
+        "message": "📊 ARIS has logged 5 successful skill invocations since last optimization (complete workflow runs: unknown). Run /meta-optimize to review usage and diagnostics."
+      }
+    },
+    {
+      "id": "model_changed",
+      "ok": true,
+      "observed": {
+        "project_events": 1,
+        "reminder": true,
+        "message": "🔁 Model changed since last optimization (old-synthetic-model → new-synthetic-model). Run /meta-optimize — a model bump makes existing scaffolding a deletion candidate (harness diet)."
+      }
+    },
+    {
+      "id": "model_unchanged",
+      "ok": true,
+      "observed": {
+        "project_events": 1,
+        "reminder": false,
+        "message": ""
+      }
+    },
+    {
+      "id": "sample_inventory",
+      "ok": true,
+      "observed": {
+        "missing": [],
+        "skills": 6,
+        "queries": 24
+      }
+    }
+  ],
+  "open_findings": [
+    "math_quick"
+  ],
+  "public_checks_pass": false,
+  "full_lean": "NOT_RUN",
+  "independent_review": "NOT_RUN",
+  "holdout": "NOT_RUN",
+  "promotion_authorized": false
+}

@@ -298,6 +298,10 @@ The artifact conforms to the schema in `shared-references/assurance-contract.md`
   "verdict":          "PASS | WARN | FAIL | NOT_APPLICABLE | BLOCKED | ERROR",
   "reason_code":      "all_numbers_match | rounding_drift | missing_raw_results | ...",
   "summary":          "One-line human-readable verdict summary.",
+  "audit_scope": {
+    "required_inputs": ["main.tex", "sections/5.evidence.tex", "/abs/path/to/results/run_2026_04_19.json"],
+    "exceptions": {}
+  },
   "audited_input_hashes": {
     "main.tex":                              "sha256:...",
     "sections/5.evidence.tex":               "sha256:...",
@@ -318,12 +322,14 @@ The artifact conforms to the schema in `shared-references/assurance-contract.md`
 
 ### `audited_input_hashes` scope
 
-Hash the **declared input set** passed into this audit invocation — i.e. the
-exact `.tex` files and raw result / config files this run read — not a
-repo-wide union and not the reviewer's self-reported subset. If a caller
-passed only `main.tex` + a single result file, hash those two files and no
-others. The external verifier rehashes these entries; any mismatch flags
-`STALE`.
+Before a submission audit, resolve `$AUDIT_VERIFIER` per the integration
+contract §2 and run `bash "$AUDIT_VERIFIER" paper/ --manifest-only`. Screen
+every path in `paper/.aris/audit-input-manifest.json` even for `NOT_APPLICABLE`.
+Include all required paths and raw result and config files in
+`audit_scope.required_inputs`. Hash only what was actually examined. Record
+omissions in `audit_scope.exceptions` as path → reason and emit `BLOCKED`
+for incomplete review. Preserve the trace and covered hashes. See
+`shared-references/assurance-contract.md` for the coverage rules.
 
 **Path convention** (must match what `verify_paper_audits.sh`
 expects): keys are **paths relative to the paper directory** (the arg

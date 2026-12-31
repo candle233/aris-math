@@ -6,6 +6,12 @@ because that silently fails when `<project>/tools/` is not on disk
 (the post-`install_aris.sh` default), exactly the failure mode that
 left a real user's `research-wiki/` empty for a week.
 
+For `add_claim`, `check_claim` and rebuilding a versioned Wiki, resolve the
+helper from the ARIS checkout. It uses `tools/claim_ledger.py` and
+`skills/aris-analysis/scripts/routes.py` from that checkout. If only the
+paper helper was copied into the project, set `WIKI_SCRIPT` to the checkout's
+`tools/research_wiki.py` before working with claims.
+
 ## The chain
 
 ```bash

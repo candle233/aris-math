@@ -2,6 +2,10 @@
 
 > 📐 **Math & Theory Research Edition of [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)** — Streamlined to **59 skills** (`--profile core` = **36** essentials) by pruning 30 non-math/engineering skills from upstream and natively integrating **[`/aris-analysis`](skills/aris-analysis/SKILL.md)** (real analysis, measure theory, functional analysis, counterexample scaling & proof auditing), **[`/lean4`](skills/lean4/SKILL.md)** (12 Lean 4 proof workflows, 4 proof subagents under `agents/`, 21 portable helper wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`), **[`/sci-bot`](skills/sci-bot/SKILL.md)** (semantic full-text journal search & PDF extraction), and **[`/agent-reach`](skills/agent-reach/SKILL.md)** (multi-platform technical & seminar retrieval).
 
+**Opt-in math loop** · [Run, recover and review a bounded study](docs/MATH_LOOP.md) with `$aris-analysis --math-loop`. The local executor covers a limited family of scalar losses. Other questions can use the host task exchange.
+
+**Continuing a proof** · [Recheck the exact claim and its proof routes](docs/MATH_REUSE.md), [open a pinned theorem snapshot](plugins/aris-knowledge/README.md), or [compare paired runs with and without memory](tools/meta_opt/README.md).
+
 <p align="center">
   <a href="https://huggingface.co/papers/2605.03042">
     <img src="docs/hf_daily_paper_1.svg" alt="Hugging Face Daily Paper · #1 Paper of the Day" width="360">
