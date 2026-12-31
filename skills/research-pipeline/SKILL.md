@@ -14,8 +14,10 @@ research loop, use [aris-analysis](../aris-analysis/SKILL.md) and its
 `scripts/loop.py` driver. If only core skills are installed, use the owning
 ARIS checkout's `tools/aris_math.py` with the same arguments. Freeze the problem,
 continue from the last committed action within the same invocation and budget,
-and hand off candidates to `proof-checker`. Do not initiate W7, paid calls or
-publication. Return the run ID, evidence, scope, open obligations and exact
+and hand off candidates to `proof-checker`. When explicitly asked for autonomous
+research and revision, use the driver's `auto` command with the configured worker.
+Use `--detach` only for a requested background run. Internal reviews are advisory.
+Do not initiate W7, paid calls or publication without explicit authorization. Return the run ID, evidence, scope, open obligations and exact
 resume command. Without this opt-in, follow the existing pipeline below.
 
 

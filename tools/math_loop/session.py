@@ -11,7 +11,7 @@ import time
 import uuid
 
 from tools import run_state
-from . import packet, planner
+from . import cycle, packet, planner
 from .journal import Journal, atomic, digest, encode, require
 
 
@@ -230,6 +230,19 @@ class Session:
             if not link.exists():
                 atomic(link, encode({"run_id": self.run_id, "handoff": str(out)}) + "\n")
         self._iterations(s)
+        if s.get("automation"):
+            from .proof import handoff
+            for item in s["automation"]["completed"]:
+                step = item["candidate_step"]
+                binding = handoff(s["rows"][s["ctx"]], s["rows"][item["target"]])
+                # Keep the original question available for formal review even
+                # after the active goal has advanced to a follow-up.
+                packet_path = self.folder / "candidates" / f"{step}.json"
+                atomic(packet_path, encode(dict(run_id=self.run_id, audit_target=binding,
+                       candidate=s["history"][step-1], candidate_step=step,
+                       advisory_review=s["history"][item["review_step"]-1],
+                       review_step=item["review_step"], proof_verdict=None, current_reuse=False)) + "\n")
+            atomic(self.folder / "research.md", cycle.report(s, view))
         lines = [f"# {self.run_id}", "", f"**{view['status']}** · {s['head']}", goal["statement"],
                  "", f"Actions {view['steps']}/{spec['max_steps']} · Findings {view['findings']}",
                  f"Next {encode(view['next_action'] or view['stop_reasons'])}",
@@ -249,6 +262,11 @@ class Session:
         with self.journal.transaction(write=True) as db:
             s = self._state(db)
             if not self._existing(db, eid, payload):
+                if op == "automate":
+                    require(not s.get("automation") and not s["pending"] and not s["cancelled"],
+                            "cannot change policy or take over a pending action")
+                    for name in ("max_repairs", "directions"):
+                        require(type(params[name]) is int and 0 <= params[name] <= 1000, "invalid " + name)
                 if op == "changed":
                     require(params["node"] in s["rows"] and s["rows"][params["node"]]["kind"] != "memory",
                             "unknown or foreign proof dependency")
@@ -269,10 +287,19 @@ class Session:
                                       "elapsed_ms": None}, source="human-reconciliation", created=[])
                 if op == "reopen":
                     require(not s["pending"] and not s["uncertain"] and
-                            (s["waiting"] or s["stale"] >= 4 or s["failures"] >= s["spec"]["max_failures"]),
+                            (s["waiting"] or s["stale"] >= 4 or s["failures"] >= s["spec"]["max_failures"]
+                             or s.get("automation", {}).get("phase") == "blocked"
+                             or "stale_candidate" in self._view(s)["stop_reasons"]),
                             "no paused obligation for human input")
                 self.journal.append(db, record)
         return self._finish()
+
+    def automate(self, max_repairs=3, directions=0, provider_digest=None, local_literature=False):
+        """Record the policy once. Re-entering the loop cannot reset allowances."""
+        require(type(local_literature) is bool, "invalid literature policy")
+        return self._control("automate", "automatic-research-policy", max_repairs=max_repairs,
+                             local_literature=local_literature,
+                             directions=directions, **({"provider_digest": provider_digest} if provider_digest else {}))
 
     def reconcile(self, event_id, action_id, reason):
         """Operator confirms a dispatched task ended without a usable result."""
@@ -298,9 +325,11 @@ class Session:
         goal = rows[target]
         ctx = rows[s["ctx"]]
         nearby = {target, s["head"]}
+        for rid in choice["route_path"]:
+            nearby.add(rows[rid]["head"])
         if choice["route"]:
             nearby.update(rows[choice["route"]]["needs"])
-        versions = {"scheduler": 2, "executor": s["spec"]["executor"]}
+        versions = {"scheduler": 3, "executor": s["spec"]["executor"]}
         if source == "local-calculus":
             for rel in ("calculus.py", "_quadratic.py", "examples/oscillation_quadratic.py"):
                 p = Path(__file__).parent / rel
@@ -317,8 +346,9 @@ class Session:
                     references=[r for r in view["references"] if r["target"] in nearby or r["target"] == s["ctx"]],
                     wiki={k:view["goals"][k]["wiki"] for k in sorted(nearby) if view["goals"][k]["wiki"]},
                     invalidated=sorted(s["changes"]), omitted=view["omitted"],
-                    expected={"type": sorted(planner.KINDS), "target": target,
+                    expected={"type": sorted(planner.KINDS - {"review", "directions"}), "target": target,
                               "required": ["detail", "source_ref for observations"]})
+        cycle.enrich(s, task, self.root)
         frame = packet.freeze(s, task, nearby)
         outgoing = packet.expand(s, frame)
         binding = dict(run_id=self.run_id, input_digest=digest(outgoing), action_id=uuid.uuid4().hex)

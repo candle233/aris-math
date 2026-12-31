@@ -128,6 +128,58 @@ def _parse(sp: Any, expr_str: str, local_dict: dict[str, Any]) -> Any:
     return parse_expr(normalized, local_dict=local_dict, global_dict=global_dict, evaluate=True)
 
 
+def _domain_obligations(sp, params, action):
+    """Inspect the original syntax before SymPy cancels poles or nested compositions.
+
+    These are sufficient checks for common real-domain restrictions, not a
+    decision procedure. Unknown conditions must be discharged separately.
+    """
+    local, _ = _build_env(sp, params.get("symbols"))
+    conditions = set()
+
+    def value(node):
+        return _parse(sp, ast.unparse(node), local)
+
+    def check(arg, sign):
+        if getattr(arg, "is_" + sign, None) is not True:
+            conditions.add(f"{arg} must be {sign}")
+
+    for key in (("lhs", "rhs") if action == "identity" else ("expr", "expected")):
+        if params.get(key) is None:
+            continue
+        tree = ast.parse(_validate_sympy_ast(str(params[key])), mode="eval")
+        for node in ast.walk(tree):
+            if isinstance(node, ast.BinOp):
+                if isinstance(node.op, ast.Div):
+                    check(value(node.right), "nonzero")
+                if isinstance(node.op, ast.Pow):
+                    base, exp = value(node.left), value(node.right)
+                    if exp.is_integer is not True:
+                        check(base, "positive")
+                    elif exp.is_nonnegative is not True:
+                        check(base, "nonzero")
+            if not isinstance(node, ast.Call) or not node.args:
+                continue
+            fn, arg = node.func.id, value(node.args[0])
+            if fn in ("ln", "log"):
+                check(arg, "positive")
+                if len(node.args) > 1:
+                    base = value(node.args[1])
+                    check(base, "positive")
+                    check(base - 1, "nonzero")
+            elif fn == "sqrt":
+                check(arg, "positive" if action == "derivative" else "nonnegative")
+            elif fn == "tan":
+                check(sp.cos(arg), "nonzero")
+            elif fn in ("asin", "acos", "atanh"):
+                check(1-arg**2, "positive" if action == "derivative" or fn == "atanh" else "nonnegative")
+            elif fn == "acosh":
+                check(arg-1, "positive" if action == "derivative" else "nonnegative")
+            elif action == "derivative" and fn in ("Abs", "abs", "sign"):
+                check(arg, "nonzero")
+    return sorted(conditions)
+
+
 def _is_zero_symbolic(sp: Any, diff_expr: Any) -> tuple[bool, Any]:
     candidates = [diff_expr, sp.expand(diff_expr), sp.cancel(diff_expr), sp.simplify(diff_expr)]
     for cand in candidates:
@@ -227,8 +279,20 @@ def _run_identity(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str, 
     )
 
 
+def _variables(sp, params):
+    local, assumptions = _build_env(sp, params.get("symbols"))
+    names = params.get("vars", [params.get("var")])
+    if not isinstance(names, list) or any(not isinstance(v, str) or not v.isidentifier() for v in names):
+        raise ValueError("expected variable names")
+    for name in names:
+        local.setdefault(name, sp.Symbol(name, real=True))
+        if not isinstance(local[name], sp.Symbol):
+            raise ValueError("variable name conflicts with a built-in constant or function")
+    return local, assumptions
+
+
 def _run_derivative(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str, Any]]:
-    local_dict, assump_map = _build_env(sp, params.get("symbols"))
+    local_dict, assump_map = _variables(sp, params)
     expr = _parse(sp, params["expr"], local_dict)
     if "vars" in params:
         var_list = params["vars"]
@@ -253,7 +317,7 @@ def _run_derivative(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str
         "latex": sp.latex(computed_simp),
     }
     if "expected" not in params or params["expected"] is None:
-        return "SYMBOLIC_DERIVATIVE_VERIFIED", 0, details
+        return "SYMBOLIC_DERIVATIVE_COMPUTED", 0, details
 
     expected = _parse(sp, params["expected"], local_dict)
     details["expected"] = str(expected)
@@ -269,7 +333,7 @@ def _run_derivative(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str
 
 
 def _run_limit(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str, Any]]:
-    local_dict, _ = _build_env(sp, params.get("symbols"))
+    local_dict, _ = _variables(sp, params)
     expr = _parse(sp, params["expr"], local_dict)
     var_name = params.get("var")
     if not isinstance(var_name, str) or not var_name.strip():
@@ -279,7 +343,10 @@ def _run_limit(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str, Any
     direction = str(params.get("dir", "+-"))
     if direction not in ("+", "-", "+-"):
         raise ValueError("limit 'dir' must be '+', '-', or '+-'")
-    computed = sp.limit(expr, sym, point, dir=direction)
+    try:
+        computed = sp.limit(expr, sym, point, dir=direction)
+    except (ValueError, NotImplementedError) as exc:
+        return "SYMBOLIC_LIMIT_UNRESOLVED", 0, {"expr": str(expr), "reason": str(exc), "dir": direction}
     details: dict[str, Any] = {
         "expr": str(expr),
         "var": var_name,
@@ -288,8 +355,10 @@ def _run_limit(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str, Any
         "computed": str(computed),
         "latex": sp.latex(computed),
     }
+    if computed.has(sp.AccumBounds, sp.Limit, sp.zoo, sp.nan):
+        return "SYMBOLIC_LIMIT_UNRESOLVED", 0, details
     if "expected" not in params or params["expected"] is None:
-        return "SYMBOLIC_LIMIT_VERIFIED", 0, details
+        return "SYMBOLIC_LIMIT_COMPUTED", 0, details
 
     expected = _parse(sp, str(params["expected"]), local_dict)
     details["expected"] = str(expected)
@@ -304,7 +373,7 @@ def _run_limit(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str, Any
 
 
 def _run_series(sp: Any, params: dict[str, Any]) -> tuple[str, int, dict[str, Any]]:
-    local_dict, _ = _build_env(sp, params.get("symbols"))
+    local_dict, _ = _variables(sp, params)
     expr = _parse(sp, params["expr"], local_dict)
     var_name = params.get("var")
     if not isinstance(var_name, str) or not var_name.strip():
@@ -352,7 +421,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         data, input_hash = load_probe_input(data_path)
         params = data.get("params") if isinstance(data.get("params"), dict) else data
-        if action == "identity":
+        obligations = _domain_obligations(sp, params, action) if action in ("identity", "derivative") else []
+        if obligations:
+            status, rc = "SYMBOLIC_DOMAIN_UNRESOLVED", 0
+            details = {"conditions": obligations, "reason": "Check the domain before simplification."}
+        elif action == "identity":
             status, rc, details = _run_identity(sp, params)
         elif action == "derivative":
             status, rc, details = _run_derivative(sp, params)

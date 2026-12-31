@@ -2,7 +2,7 @@
 
 `tools/math_loop/` separates the deterministic SQLite state machine from problem-specific computation via **Probe Protocol v1** (`tools/math_loop/probes/`).
 
-The legacy single-family scalar oscillatory solver (`tools/math_loop/examples/oscillation_quadratic.py`, shimmed via `calculus.py` / `_quadratic.py`) is retained purely as a reference example and regression fixture. For real mathematical research (convex/nonsmooth optimization, stochastic control, measure theory, operator learning, formalization), drive `math_loop` with a host LLM (`--backend stdio` or `dispatch`/`observe`) plus pluggable probes.
+The legacy single-family scalar oscillatory solver (`tools/math_loop/examples/oscillation_quadratic.py`, shimmed via `calculus.py` / `_quadratic.py`) is retained purely as a reference example and regression fixture. For real mathematical research (convex/nonsmooth optimization, stochastic control, measure theory, operator learning, formalization), drive `math_loop` with the [automatic runner](MATH_AUTO.md), a stdio host or `dispatch`/`observe` plus pluggable probes.
 
 ---
 
@@ -15,7 +15,7 @@ Every probe (built-in or custom) MUST satisfy:
 3. **Cryptographic Input & Script Binding**: Every probe echoes `goal`, `context`, `input_sha256` (canonical JSON SHA-256 of the input file), and `script_sha256` (SHA-256 of the probe script). `observations.classify()` rejects any mismatched or tampered output.
 4. **No Arbitrary `eval`/`exec`**: Built-in probes parse mathematical expressions via strict AST whitelists (`protocol.py` / restricted `sympy_parser`).
 5. **Typed Exit Codes**:
-   - `0`: Positive/completed check (status MUST be in `observations.POSITIVE`).
+   - `0`: Completed computation (`observations.POSITIVE`) or a typed unresolved condition (`observations.UNRESOLVED`).
    - `1`: Scientific negative finding / counterexample / mismatch / Lean error (status MUST be in `observations.NEGATIVE`). Recorded as `classification = "negative_finding"` with `tool_status = "success"`.
    - `2`: `INPUT_ERROR` (malformed spec or missing optional dependency such as `sympy` or `lean`). Never misclassified as a mathematical refutation.
 
@@ -36,6 +36,16 @@ python tools/aris_math.py --run _ probes
 | `lean4` | `typecheck` | `lean` or `lake` | `LEAN_TYPECHECK_PASSED` | `LEAN_TYPECHECK_FAILED`, `LEAN_SORRY_DETECTED`, `LEAN_DISALLOWED_AXIOM` |
 
 ---
+
+## Reading symbolic results
+
+Without an expected value, a derivative or limit may return `SYMBOLIC_DERIVATIVE_COMPUTED` or
+`SYMBOLIC_LIMIT_COMPUTED`. These statuses only record the computation. A remaining domain condition
+or an indeterminate limit produces `SYMBOLIC_DOMAIN_UNRESOLVED` or `SYMBOLIC_LIMIT_UNRESOLVED`
+with a successful process exit and a research `gap`. The identity and derivative probes inspect
+common domain restrictions before simplification. This conservative check does not establish
+all possible domains or differentiability conditions. Inspect the original formula and hypotheses.
+A numerical witness triggers an exact recheck before further derivation.
 
 ## 3. Input / Output Examples
 

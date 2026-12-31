@@ -4,6 +4,19 @@
 把 `LOOP` 设为本技能 [scripts/loop.py](../scripts/loop.py) 的绝对路径，工作目录为用户项目。
 使用新 run ID，将原题原样保存到本地文件。只锁定已知前提，初始输入不预填修订或证明。
 
+## 自主运行
+
+用户明确要求自动研究、自动退修或 `--math-loop --auto` 时，可使用以下命令。需要已登录的 Codex CLI 或用户指定的可信执行器。模型调用消耗额度。用户要求后台运行时才加 `--detach`。普通 `--math-loop` 仍可由当前宿主逐步完成。
+
+```bash
+python -B "$LOOP" --run study --brief auto --question-file question.md --max-steps 24 --max-repairs 3 --directions 1 --seconds 3600
+python -B "$LOOP" --run study --brief status
+```
+
+已有草稿首次加 `--draft-file proof.md`，只解决原题时省略 `--directions`。每版均用新上下文核对定义域、假设、量词、推理和极限，发现缺口自动退修。加 `--batch N` 分批运行，同名 `auto` 可按原配置续跑。先确认没有正在工作的进程或待对账动作。查看项目下的 `.aris/runs/<run>.math/research.md`、`candidates/<step>.json` 和 `handoff.json`。内部通过的候选仍需正式复核。完整参数、跨天计划和自定义程序协议见 ARIS 仓库的 `docs/MATH_AUTO.md`。
+
+## 宿主逐步运行
+
 ```bash
 # 通用数学问题：显式冻结上下文与假设（不再落入标量振荡样例上下文）
 python -B "$LOOP" --run study --brief start \

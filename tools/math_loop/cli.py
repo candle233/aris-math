@@ -46,6 +46,8 @@ def brief(view):
         "run_id", "status", "active_goal", "current_reuse", "proof_verdict", "stop_reasons",
         "steps", "findings", "pivot", "stale_count", "budget", "pending", "next_action",
         "affected_routes", "downstream_recheck", "invalidated_goals", "handoff")}
+    if "automation" in view:
+        result["automation"] = view["automation"]
     result["memory_count"] = len(view["memory_used"])
     result["quarantined"] = len(view["quarantine"])
     if view["events"]:
@@ -63,21 +65,36 @@ def parser():
     p.add_argument("--brief", action="store_true", help="return only current decisions and the latest excerpt")
     subs = p.add_subparsers(dest="op", required=True)
     start = subs.add_parser("start", help="freeze a question or a complete versioned graph")
-    src = start.add_mutually_exclusive_group(required=True)
-    src.add_argument("--question")
-    src.add_argument("--question-file", type=Path)
-    src.add_argument("--spec", help="JSON file with context, goal, snapshot, or -")
-    start.add_argument("--max-steps", type=int)
-    start.add_argument("--seconds", type=int)
-    start.add_argument("--tokens", type=int)
-    start.add_argument("--max-failures", type=int)
-    start.add_argument("--context-id", help="explicit versioned context ID for general math runs (e.g. Opt@1)")
-    start.add_argument("--context-name", help="human-readable domain/context name for general math runs")
-    start.add_argument("--assumption", action="append", default=[], help="explicit hypothesis (repeatable)")
-    start.add_argument("--no-memory", action="store_true")
-    start.add_argument("--w7", action="store_true", help="explicitly link a new W7 run directory")
-    start.add_argument("--strict", action="store_true", help="provisional reviews cannot advance workflow phases")
-    start.add_argument("--executor", default="codex")
+    auto = subs.add_parser("auto", allow_abbrev=False, help="start or continue research with a fresh critic and repair loop")
+    auto.add_argument("--local-literature", action="store_true",
+                      help="include up to three screened excerpts from the project math library")
+    auto.add_argument("--worker-command", help="trusted JSON argv for a stdin/stdout research worker (default Codex)")
+    auto.add_argument("--review-command", help="separate trusted JSON argv for advisory reviews")
+    auto.add_argument("--model", help="Codex researcher model")
+    auto.add_argument("--review-model", help="Codex critic model")
+    auto.add_argument("--draft-file", type=Path, help="review and repair a supplied proof first")
+    auto.add_argument("--max-repairs", type=int, help="repairs per candidate (default 3)")
+    auto.add_argument("--directions", type=int, help="additional ranked questions (default 0)")
+    auto.add_argument("--batch", type=int, help="pause after this many actions")
+    auto.add_argument("--timeout", type=float, default=300, help="seconds per inference")
+    auto.add_argument("--interval", type=float, default=0, help="seconds between actions")
+    auto.add_argument("--detach", action="store_true", help="continue in a background process")
+    for cmd in (start, auto):
+        src = cmd.add_mutually_exclusive_group(required=cmd is start)
+        src.add_argument("--question")
+        src.add_argument("--question-file", type=Path)
+        src.add_argument("--spec", help="JSON file with context, goal, snapshot, or -")
+        cmd.add_argument("--max-steps", type=int)
+        cmd.add_argument("--seconds", type=int)
+        cmd.add_argument("--tokens", type=int)
+        cmd.add_argument("--max-failures", type=int)
+        cmd.add_argument("--context-id", help="explicit versioned context ID for general math runs (e.g. Opt@1)")
+        cmd.add_argument("--context-name", help="human-readable domain/context name for general math runs")
+        cmd.add_argument("--assumption", action="append", default=[], help="explicit hypothesis (repeatable)")
+        cmd.add_argument("--no-memory", action="store_true")
+        cmd.add_argument("--w7", action="store_true", help="explicitly link a new W7 run directory")
+        cmd.add_argument("--strict", action="store_true", help="provisional reviews cannot advance workflow phases")
+        cmd.add_argument("--executor", default="codex")
     subs.add_parser("event", help="fetch one full observation").add_argument("step", type=int)
     subs.add_parser("snapshot").add_argument("--jsonl", action="store_true", help="stream records for routes.py")
     for op in ("status", "next", "dispatch", "export", "probes"):
@@ -108,7 +125,15 @@ def parser():
 
 def execute(args):
     session = Session(args.root, args.run_id)
-    if args.op == "start":
+    automatic = args.op == "auto"
+    if automatic:
+        from .runner import run_auto
+        if args.question is None and args.question_file is None and args.spec is None:
+            require(not any(getattr(args, key) is not None for key in
+                    ("max_steps", "max_failures", "seconds", "tokens", "context_id", "context_name"))
+                    and not args.assumption, "budgets and assumptions are fixed at start")
+            return run_auto(session, args)
+    if args.op == "start" or automatic:
         if args.spec:
             spec = read(args.spec)
             require(isinstance(spec, dict) and set(spec) <= {
@@ -116,7 +141,7 @@ def execute(args):
                 "unsupported run input")
         else:
             question = args.question if args.question is not None else args.question_file.read_text(encoding="utf-8-sig")
-            if args.context_id or args.context_name or args.assumption:
+            if automatic or args.context_id or args.context_name or args.assumption:
                 ctx_id = args.context_id or "Math@1"
                 ctx_name = args.context_name or "general mathematical research"
                 assumptions = list(args.assumption) or ["Use only the hypotheses in the original question."]
@@ -134,7 +159,9 @@ def execute(args):
                 from .calculus import specification
                 spec = specification(question)
             spec["source"] = question
-        if not args.strict:
+        if automatic:
+            spec.setdefault("max_steps", 24)
+        if not args.strict and not automatic:
             from tools.review_gate import derive_model_family
             provisional = derive_model_family(args.executor) == "openai"
         else:
@@ -144,6 +171,8 @@ def execute(args):
                 spec[key] = getattr(args, key)
         result = session.start(**spec, memory=not args.no_memory, executor=args.executor,
                                w7=args.w7, provisional_advances=provisional)
+        if automatic:
+            return run_auto(session, args)
     elif args.op == "event":
         return session.event(args.step)
     elif args.op == "export":

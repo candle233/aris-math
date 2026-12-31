@@ -2,6 +2,8 @@
 
 > 📐 **Math & Theory Research Edition of [ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep)** — Streamlined to **47 skills** (`--profile core` = **33** essentials) by pruning non-math skills from upstream, consolidating 12 standalone search skills into **[`/research-lit`](skills/research-lit/SKILL.md)** on-demand source references (including Sci-Bot MCP & Agent Reach), and natively integrating **[`/aris-analysis`](skills/aris-analysis/SKILL.md)** (analysis, counterexamples, general `sympy`/`numeric`/`lean4` probes & proof auditing) and **[`/lean4`](skills/lean4/SKILL.md)** (12 Lean 4 workflows, 4 proof subagents under `agents/`, 21 portable wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`).
 
+**Autonomous theory research** · Run `python -B tools/aris_math.py --root studies --run first --brief auto --question-file question.md --max-steps 16 --directions 1`. The [automatic runner](docs/MATH_AUTO.md) uses fresh Codex sessions or explicit worker commands for research, critique, revision and ranked follow-ups. Use `--detach` for background execution. Formal acceptance remains a separate review.
+
 **Opt-in math loop** · [Run, recover and review a bounded study](docs/MATH_LOOP.md) with `$aris-analysis --math-loop` and [general computation probes](docs/MATH_PROBE_PROTOCOL.md) (`sympy` / `numeric` / `lean4`). The legacy scalar oscillation solver is kept under `tools/math_loop/examples/`.
 
 **Continuing a proof** · [Recheck the exact claim and its proof routes](docs/MATH_REUSE.md), [open a pinned theorem snapshot](plugins/aris-knowledge/README.md), or [compare paired runs with and without memory](tools/meta_opt/README.md).

@@ -11,11 +11,13 @@ import unicodedata
 
 from tools import iteration_log
 from tools.claim_ledger import routes
+from . import cycle
 from .journal import digest, encode, require
 
 METHODS = ("falsify", "derive", "decompose", "alternate", "check_rule", "recheck")
 KINDS = {"observation", "counterexample_candidate", "proof_candidate", "route_blocked",
-         "no_progress", "gap", "decomposition", "tool_failure", "input_invalid", "negative_finding"}
+         "no_progress", "gap", "decomposition", "tool_failure", "input_invalid", "negative_finding",
+         "review", "directions"}
 
 
 def text(value, key):
@@ -59,7 +61,7 @@ def prepare_reply(state, task, reply):
     kind, target = reply["type"], task["target"]
     require(set(reply) <= {"type", "target", "detail", "source_ref", "revision_statement",
                            "route", "artifact", "subgoals", "rule", "revision_scope",
-                           "quantifiers", "domain", "uncertain"}, "unexpected reply fields")
+                           "quantifiers", "domain", "uncertain", "options", "checks", "verdict", "issues"}, "unexpected reply fields")
     if kind != "no_progress" or "target" in reply:
         require(reply.get("target") == target, "wrong or stale response target")
     if kind != "no_progress":
@@ -74,7 +76,7 @@ def prepare_reply(state, task, reply):
     if kind == "route_blocked":
         require(task["route"] and reply.get("route") == task["route"], "wrong route")
     rows = state["rows"]
-    changes = []
+    changes = cycle.special_reply(state, task, reply, canonical)
     if "revision_statement" in reply:
         require(kind in ("counterexample_candidate", "gap"), "only a challenge or gap can revise")
         statement = text(reply["revision_statement"], "revision_statement")
@@ -152,7 +154,11 @@ def advance(s, entry):
         s["uncertain"] = False
         if s["pending"]:
             apply_observation(s, entry)
+    elif op == "automate":
+        cycle.enable(s, entry)
     elif op == "reopen":
+        if s.get("automation"):
+            s["automation"].update(phase="research", candidate_step=None, critique_step=None, repairs=0)
         s["waiting"] = False
         s["human_direction"] = entry["reason"]
     elif op == "cancel":
@@ -167,7 +173,7 @@ def advance(s, entry):
         apply_observation(s, entry)
     else:
         raise ValueError("unknown journal operation")
-    if op in ("reconcile", "reopen", "changed", "link", "cancel"):
+    if op in ("reconcile", "reopen", "changed", "link", "cancel", "automate"):
         s["controls"].append(entry)
 
 
@@ -183,11 +189,13 @@ def apply_observation(s, entry):
     scientific = not failure and kind != "no_progress"
     artifact = reply.get("artifact", {})
     report = artifact.get("report")
-    probe_input = (report.get("input_sha256") if task["source"].startswith("check:")
+    probe_input = (report.get("input_sha256") if (task["source"].startswith("check:") or task["source"] == "auto-worker")
                    and isinstance(report, dict) else None)
     fingerprint = digest([task["goal_digest"], kind, task["route"] if kind == "route_blocked" else None,
                           canonical(detail), reply.get("revision_statement"), reply.get("subgoals"),
                           probe_input])
+    if kind == "review":
+        fingerprint = digest([fingerprint, s["automation"]["candidate_step"], reply["verdict"]])
     # A stable evidence locator (e.g. a page plus equation number) survives
     # paraphrase. A probe script alone is not a locator: bind its input too.
     ref = reply.get("source_ref")
@@ -217,10 +225,14 @@ def apply_observation(s, entry):
                                  "counterexample_candidate": "negative_finding",
                                  "observation": "check_completed"}.get(kind, kind),
                  stale_count=s["stale"], pivot=iteration_log.pivot_for(s["stale"]))
+    if "route_path" in task:
+        event["route_path"] = task["route_path"]
     if "artifact" in reply:
         event["artifact"] = reply["artifact"]
     s["events"].append(event)
     if not novel:
+        if kind == "no_progress" and s.get("automation"):
+            cycle.advance(s, event, reply)
         return
     if kind == "route_blocked":
         s["blocked"].add(reply["route"])
@@ -243,6 +255,8 @@ def apply_observation(s, entry):
                 # A changed premise cannot silently replace the original obligation.
                 s["blocked"].add(task["route"])
             event["revision"] = row["id"]
+    if s.get("automation"):
+        cycle.advance(s, event, reply)
 
 
 def recall(db, journal, spec):
@@ -354,6 +368,8 @@ def plan(root, s):
         s["_impact"] = routes.inspect(rows, ctx, head, changed | invalid, len(rows))
         s["_graph_key"] = key
     affected = s["_impact"]
+    auto = s.get("automation")
+    screened = {s["events"][item["candidate_step"]-1]["event_id"] for item in auto["completed"]} if auto else set()
     conflict, disproved, material = set(), set(), set()
     for key, ids in evidence.items():
         signs = {rows[e]["sign"] for e in ids if rows[e]["stage"] == "reviewed" and e not in changed}
@@ -361,7 +377,9 @@ def plan(root, s):
             conflict.add(key)
         if "-" in signs:
             disproved.add(key)
-        if any(rows[e]["sign"] == "+" and e not in changed for e in ids):
+        if any(rows[e]["sign"] == "+" and e not in changed and
+               (not auto or rows[e]["stage"] == "reviewed" or rows[e].get("event_id") in screened)
+               for e in ids):
             material.add(key)
     material.update(k for k in linked if k not in invalid)
     unusable = invalid | disproved | (changed & goals.keys())
@@ -373,10 +391,10 @@ def plan(root, s):
 
     # Open leaves are researchable but not proved. A cycle with no independent
     # root is not even a viable path for bottom-up assembly of a proof.
-    def viable_without(skip=None):
-        viable = {g for g in goals if not paths[g] and g != skip} - unusable
+    def viable_without(skip=frozenset()):
+        viable = {g for g in goals if not paths[g] and g not in skip} - unusable
         while True:
-            added = {g for g in paths if g != skip and g not in unusable and g not in viable
+            added = {g for g in paths if g not in skip and g not in unusable and g not in viable
                      and any(not (rid in s["blocked"] or rid in changed)
                              and set(rows[rid]["needs"]) <= viable for rid in paths[g])}
             if not added:
@@ -384,7 +402,7 @@ def plan(root, s):
             viable.update(added)
 
     viable = viable_without()
-    without_head = viable_without(head) if paths[head] and affected["cycle_in_possible_routes"] else viable
+    without_head = viable_without({head}) if paths[head] and affected["cycle_in_possible_routes"] else viable
     available = [rid for rid in paths[head] if head not in unusable and rid not in changed
                  and rid not in s["blocked"] and set(rows[rid]["needs"]) <= without_head]
     impacted = [p["id"] for p in affected["routes"] if p["changed_dependency"]]
@@ -401,23 +419,31 @@ def plan(root, s):
         ranked.append(ranked.pop(0))
     route = ranked[0] if ranked else None
     target, method, reason = head, "falsify", "try an inexpensive falsification before constructing a proof"
+    route_path = []
     if route:
-        method, reason = "check_rule", "premise material exists; check the implication itself"
         rid = route
         visited = {head}
         while rid:
+            route_path.append(rid)
+            route = rid  # The executor can only block/repair the edge it actually worked on.
+            method, reason = "check_rule", "premise material exists; check the implication itself"
             missing = [k for k in rows[rid]["needs"] if k not in material and k not in visited]
             if not missing:
                 break
             target = min(missing, key=lambda k: (-counts[k], k))
             visited.add(target)
             method, reason = "derive", "work on the most shared unresolved premise"
+            # An apparent child can itself depend transitively on a visited
+            # ancestor. Recompute the least fixed point only for cyclic graphs.
+            usable = viable_without(visited) if paths[target] and affected["cycle_in_possible_routes"] else viable
             rid = next((p for p in sorted(paths[target], key=priority) if p not in changed
-                        and p not in s["blocked"] and set(rows[p]["needs"]) <= viable - visited), None)
+                        and p not in s["blocked"] and set(rows[p]["needs"]) <= usable), None)
     elif head in unusable or impacted:
         method, reason = "recheck", "recheck challenged or stale inputs before relying on this conclusion"
     elif paths[head]:
         method, reason = "decompose", "no viable recorded route; find independent premises"
+    elif s["events"] and s["events"][-1].get("direction") == head:
+        method, reason = "falsify", "check the new question independently of the previous result"
     elif s["events"] or references:
         method, reason = "derive", "use the previous result to construct a scoped candidate"
         if s["events"] and s["events"][-1]["type"] in ("gap", "counterexample_candidate") and (
@@ -425,6 +451,9 @@ def plan(root, s):
             method, reason = "decompose", "isolate the failed implication or weaken its assumptions"
         elif references and not s["events"]:
             reason = "consult earlier checks for this exact goal before repeating an attempt"
+    if s["events"] and s["events"][-1]["target"] == target and (
+            s["events"][-1]["type"] == "negative_finding"):
+        method, reason = "recheck", "verify witness, domain and hypotheses exactly before deriving or revising"
     if pivot == "structural":
         method = "alternate" if last.get("method") == "decompose" else "decompose"
         reason = "stalled; change route or split the proof into independently testable premises"
@@ -455,6 +484,13 @@ def plan(root, s):
         reasons.append("review_on_file")
     elif s["waiting"]:
         reasons.append("audit_required")
+    if auto and auto["phase"] in cycle.PHASE_ACTIONS:
+        candidate = s["events"][auto["candidate_step"]-1]
+        if (candidate["target"] in unusable or candidate["target"] in recheck or
+                candidate.get("evidence") in changed or candidate.get("route") in changed):
+            reasons.append("stale_candidate")
+    if auto and auto["phase"] == "blocked":
+        reasons.append("repair_limit")
     if pivot == "human" and not s["human_direction"]:
         reasons.append("stalled")
     if s["uncertain"]:
@@ -473,9 +509,9 @@ def plan(root, s):
     status = ("CANCELLED" if first == "cancelled" else
               "REVIEWED" if first == "review_on_file" else
               "WAIT_REVIEW" if first in ("conflict", "audit_required") else
-              "WAIT_HUMAN" if first in ("stalled", "retry_limit", "unknown_execution", "reconcile_pending") else
+              "WAIT_HUMAN" if first in ("stalled", "retry_limit", "unknown_execution", "reconcile_pending", "repair_limit", "stale_candidate") else
               "BUDGET" if first else "RUNNING")
-    advice = {"target": target, "route": route, "method": method, "reason": reason,
+    advice = {"target": target, "route": route, "route_path": route_path, "method": method, "reason": reason,
               "ranking": ranked, "excluded": sorted(set(paths[head])-set(available)),
               "unresolved": sorted(g for g in (rows[route]["needs"] if route else []) if g not in material)}
     return {"status": status, "stop_reason": first, "stop_reasons": reasons,
@@ -494,4 +530,5 @@ def plan(root, s):
             "pending": s["pending"], "quarantine": s["quarantine"], "budget": b,
             "controls": s["controls"], "human_direction": s["human_direction"],
             "memory_used": [rec["ref"] for rec in references], "omitted": s["spec"]["omitted"],
-            "next_action": advice if status == "RUNNING" else None}
+            **({"automation": auto} if auto else {}),
+            "next_action": cycle.action(s, advice) if status == "RUNNING" else None}

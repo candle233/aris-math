@@ -20,7 +20,7 @@ POSITIVE = {
     "ZERO_GAP", "LIFTED_BOUND_CHECKED", "NO_LOCAL_WITNESS", "PARAMETER_DERIVATIVE",
     # General Probe Protocol v1 statuses (SymPy / Numeric / Lean 4)
     "SYMBOLIC_IDENTITY_HOLDS", "SYMBOLIC_DERIVATIVE_VERIFIED", "SYMBOLIC_LIMIT_VERIFIED",
-    "SYMBOLIC_SIMPLIFIED",
+    "SYMBOLIC_SIMPLIFIED", "SYMBOLIC_LIMIT_COMPUTED", "SYMBOLIC_DERIVATIVE_COMPUTED",
     "NO_COUNTEREXAMPLE_IN_BUDGET", "NUMERIC_BOUND_CONSISTENT", "NUMERIC_KKT_CONSISTENT",
     "LEAN_TYPECHECK_PASSED",
 }
@@ -38,6 +38,9 @@ NEGATIVE = {
 }
 
 
+UNRESOLVED = {"SYMBOLIC_DOMAIN_UNRESOLVED", "SYMBOLIC_LIMIT_UNRESOLVED"}
+
+
 def classify(returncode, stdout, **expected):
     """Parse an untrusted checker result. A valid negative is a successful check."""
     result = {"classification": "execution_failure", "tool_status": "failure",
@@ -51,7 +54,7 @@ def classify(returncode, stdout, **expected):
             require(status == "INPUT_ERROR" and isinstance(row["reason"], str) and row["reason"].strip(),
                     "not a typed input error")
             return dict(result, classification="input_invalid", status=status, reason=row["reason"])
-        require(status in (NEGATIVE if returncode else POSITIVE), "exit and report disagree")
+        require(status in (NEGATIVE if returncode else POSITIVE | UNRESOLVED), "exit and report disagree")
         require(row["semantic_review"] == "PENDING" and isinstance(row["action"], str) and row["action"].strip(),
                 "missing action or review state")
         require(all(routes.ID.fullmatch(row[k]) for k in ("goal", "context")), "unversioned check")
@@ -60,7 +63,8 @@ def classify(returncode, stdout, **expected):
         details = row.get("details", row.get("detail"))
         require(isinstance(details, dict) and details, "missing evidence")
         require(all(row[k] == value for k, value in expected.items()), "different task, source or input")
-        return dict(result, classification="negative_finding" if returncode else "check_completed",
+        classification = "negative_finding" if returncode else "check_completed"
+        return dict(result, classification="gap" if status in UNRESOLVED else classification,
                     tool_status="success", status=status, report=row)
     except (ValueError, KeyError, TypeError, RecursionError) as exc:
         return dict(result, reason=str(exc))

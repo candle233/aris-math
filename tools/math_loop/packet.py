@@ -45,7 +45,8 @@ def history_item(state, index, source):
 def freeze(state, task, nearby):
     """Freeze the exact indices at dispatch. Live audits are never read during reconstruction."""
     source = task["source"]
-    selected = select(state, task["target"], nearby, source)
+    critic = task["method"] == "review"
+    selected = [] if critic else select(state, task["target"], nearby, source)
     events = {state["events"][i]["event_id"] for i in selected}
     # Don't smuggle the full event stream back through candidate rows.
     # Keep both signs for each premise. Reviewed records are never thinned.
@@ -55,6 +56,9 @@ def freeze(state, task, nearby):
         if row.get("target") not in nearby or row.get("event_id") in events:
             continue
         if row["kind"] == "evidence" and row["stage"] == "candidate":
+            if critic and row["target"] == task["target"] and row["sign"] == "+":
+                skipped += 1
+                continue
             role = (row["target"], row["sign"])
             if role in seen or len(encode(row).encode()) > MAX_REPLY_BYTES:
                 skipped += 1
@@ -68,7 +72,7 @@ def freeze(state, task, nearby):
     # Previously blocked routes matter more than another copy of a positive observation.
     memory = sorted(range(len(prior)), key=lambda i: prior[i]["type"] not in
                     ("route_blocked", "gap", "counterexample_candidate"))[:MEMORY_EXCERPTS]
-    task["packet"] = dict(history=selected, evidence=evidence, memory=memory)
+    task["packet"] = dict(history=selected, evidence=evidence, memory=[] if critic else memory)
     return task
 
 

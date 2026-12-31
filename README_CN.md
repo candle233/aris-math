@@ -2,6 +2,8 @@
 
 > 📐 **[ARIS](https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep) 数学与理论研究定制版** —— 从上游精简非数学/工程类技能，并在 Wave 1 将 12 个细分检索技能收口至 **[`/research-lit`](skills/research-lit/SKILL.md)** 按需参考文档（含 Sci-Bot MCP 与 Agent Reach），当前收敛为 **47 个技能**（`--profile core` = **33** 项核心技能），原生集成 **[`/aris-analysis`](skills/aris-analysis/SKILL.md)**（实分析/测度论/泛函分析、`sympy`/`numeric`/`lean4` 通用计算探针与证明审计）和 **[`/lean4`](skills/lean4/SKILL.md)**（12 个 Lean 4 证明工作流、4 个证明子代理、21 个便携辅助命令与可选 `lean-lsp-mcp`）。
 
+**自动推导和退修**　运行 `python -B tools/aris_math.py --root studies --run first --brief auto --question-file question.md --max-steps 16 --directions 1`。默认调用已登录的 Codex，每轮重新审查修订版。可用 `--detach` 在后台继续。[使用指南](docs/MATH_AUTO.md) 说明如何设置预算、恢复、接入其他模型和复核候选结果。
+
 **持续数学研究**　用 `$aris-analysis --math-loop` 显式启动，配合[通用计算探针协议](docs/MATH_PROBE_PROTOCOL.md)（`sympy` / `numeric` / `lean4`）。[运行指南](docs/MATH_LOOP.md) 包含宿主回填、探针执行、恢复、独立复审与候选规则回放。普通调用保持原行为。
 
 **接续数学研究**　用 [命题复查指南](docs/MATH_REUSE.md) 核对可复用路线和过期证据。外部定理可按[知识库版本引用](plugins/aris-knowledge/README.md)回查。[配对回放](tools/meta_opt/README.md) 分别统计误用、误放、误拦和成本。
