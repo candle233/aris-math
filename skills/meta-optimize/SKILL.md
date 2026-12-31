@@ -158,6 +158,20 @@ Read `.aris/meta/events.jsonl` and compute:
   weight, drift surface, reading cost). A harness that only ever grows is a
   harness nobody is re-reading.
 
+**Periodic corpus self-simplification (anti-bloat audit):**
+- Recursive self-improvement includes **self-simplification**, not only adding
+  rules. Periodically scan the active skill corpus (mainline `skills/` and any
+  installed domain `plugins/*/skills/`) using `tools/meta_opt/skill_hygiene.py`:
+  ```bash
+  python3 "$HYGIENE_HELPER" prune --skills-dir skills --events .aris/meta/events.jsonl
+  ```
+  (resolve `$HYGIENE_HELPER` via `.aris/tools/meta_opt/skill_hygiene.py` →
+  `tools/meta_opt/skill_hygiene.py` → `$ARIS_REPO/tools/meta_opt/skill_hygiene.py`).
+- Evaluate three simplification actions alongside regular optimizations:
+  1. **Merge overlapping skills** whose trigger confusion or workflow steps duplicate a sibling.
+  2. **Demote static rules to `references/*.md` or a script**: a skill with no distinct multi-step workflow belongs as an on-demand reference or deterministic helper under an existing skill (Progressive Disclosure).
+  3. **Retire/archive low-value zero-use skills** (after checking with `trigger_eval.py` that zero usage is true redundancy, not a description bug). Protected safety/audit/formalization gates remain exempt from auto-retirement. All simplification proposals still go through Step 4 review and human `/meta-apply`.
+
 **Trigger-rate analysis (optional, measured — not from the event log):**
 - The event log shows which skills were USED, not which were WANTED-but-omitted
   — the omission failure mode (Claude Code passing over the right skill when the
@@ -261,6 +275,19 @@ For each optimization target, generate a concrete diff:
   tool-capability claim** ("codex can't…", "gemini is broken") or a **one-off /
   transient failure** as a durable rule — those harden into self-cited refusals.
   Encode the *fix / the flag needed / the workaround*, not "X can't do Y".
+- **New-Skill admission gate (anti-bloat — 6 mandatory checks):** before
+  proposing to create ANY new Skill (including new domain skills), evaluate the
+  proposal with `python3 "$HYGIENE_HELPER" admit --proposal '<json>'`. A new
+  Skill may only be proposed when **all 6 gates pass**:
+  1. **Recurring independent research task** (observed repeatedly, not a one-off gap);
+  2. **Independent input, output, and execution workflow** distinct from existing skills;
+  3. **Not solvable by adding a `references/*.md` file** to an existing skill (Progressive Disclosure);
+  4. **Not solvable by adding a Python script / CLI / MCP tool** under an existing skill;
+  5. **Independent acceptance tests** (positive, negative, and/or counterexample cases);
+  6. **Measurable expected gain** in research quality or token/latency cost.
+  If gate 3 fails → propose a `references/*.md` addition instead (`ROUTE_TO_REFERENCE`).
+  If gate 4 fails → propose a deterministic script/tool instead (`ROUTE_TO_SCRIPT_OR_TOOL`).
+  If any other gate fails → reject the new-skill proposal (`REJECT_ANTI_BLOAT`) and record why.
 
 ### Step 4: Cross-Model Review of Patches (ADVISORY pre-screen)
 
@@ -392,6 +419,7 @@ never produces the acquittal.
 
 - **Log-driven, not speculative.** Every proposed change must cite specific data from the event log. No "I think this would be better."
 - **Minimal patches.** Change one thing at a time. Don't rewrite entire skills — the one sanctioned large edit is a scaffolding **deletion** backed by TARGET-SPECIFIC model-delta evidence (a capability-specific release note, or repeated post-bump event-log behavior showing the scaffold is unused — the model name changing is a trigger to look, never sufficient evidence). Privilege boundaries, acceptance gates, corpus/provenance rules, output contracts, and safety checks are never deletion candidates. Deletions go through the same review + approval gates as everything else.
+- **Light framework, growing knowledge (anti-bloat).** Keep Skills lean and focused on research workflows; put domain theorem checklists in on-demand `references/*.md`, external literature in shared RAG (`aris-knowledge`), and deterministic checks in Python scripts/MCP tools. Every proposed new Skill must pass the 6-gate admission check, and periodic cycles must evaluate merge/demote/retire simplifications.
 - **Reviewer-gated.** Every patch goes through cross-model review before recommendation.
 - **Reversible.** Always back up before applying. Always log what changed.
 - **User-approved.** Never auto-apply. Present, explain, let the user decide.

@@ -103,6 +103,18 @@ Read `.aris/meta/events.jsonl` and compute:
   only — a capability the new model has natively is pure overhead. A harness
   that only ever grows is a harness nobody is re-reading.
 
+**Periodic corpus self-simplification (anti-bloat audit):**
+- Recursive self-improvement includes **self-simplification**, not only adding
+  rules. Resolve `$ARIS_REPO` from `.aris/installed-skills-codex.txt` (or
+  `$HOME/.aris/repo`) and run
+  `python3 "$ARIS_REPO/tools/meta_opt/skill_hygiene.py" prune --skills-dir skills/skills-codex --events .aris/meta/events.jsonl`
+  (or project-local `tools/meta_opt/skill_hygiene.py`) to surface:
+  1. **Merge candidates** (overlapping descriptions/workflows),
+  2. **Demote-to-reference candidates** (static domain guidance better kept as on-demand `references/*.md` or a script), and
+  3. **Retire/archive candidates** (non-protected zero-use skills over sufficient sessions).
+  Protected safety/audit/formalization gates remain exempt; all simplification
+  proposals still require fresh review and human `/meta-apply`.
+
 **Trigger-rate analysis (measured, not from the event log):** the log shows
 which skills were USED, not which were WANTED-but-omitted. Mainline ships
 `tools/meta_opt/trigger_eval.py`, which measures Claude Code's skill triggering
@@ -196,6 +208,16 @@ For each optimization target, generate a concrete diff:
   one-off narrative, rewrite the proposal to the fix/config/workaround or drop
   it. Warn-and-skip only when the helper cannot be resolved. See
   [`capture-antipatterns.md`](../shared-references/capture-antipatterns.md).
+- **New-Skill admission gate (anti-bloat — 6 mandatory checks):** before
+  proposing to create ANY new Skill, evaluate it via
+  `python3 "$ARIS_REPO/tools/meta_opt/skill_hygiene.py" admit --proposal '<json>'`.
+  Require all 6 gates: (1) recurring independent research task, (2) independent
+  input/output/execution workflow, (3) not solvable by adding `references/*.md`
+  to an existing skill, (4) not solvable by a Python script/CLI/MCP tool,
+  (5) independent positive/negative/counterexample acceptance tests, and
+  (6) measurable expected quality or cost gain. Route failed gate 3 to a
+  reference (`ROUTE_TO_REFERENCE`), failed gate 4 to a script/tool
+  (`ROUTE_TO_SCRIPT_OR_TOOL`), and reject otherwise (`REJECT_ANTI_BLOAT`).
 
 ### Step 4: Fresh Review of Patches (same-family stays provisional)
 
@@ -308,6 +330,7 @@ Backup, fresh jury-at-landing, apply, provenance stamp, and logging all happen e
 
 - **Log-driven, not speculative.** Every proposed change must cite specific data from the event log. No "I think this would be better."
 - **Minimal patches.** Change one thing at a time. Don't rewrite entire skills — the one sanctioned large edit is a scaffolding **deletion** backed by TARGET-SPECIFIC model-delta evidence (capability-specific release note, or repeated post-bump event-log behavior; a model-name change alone is never sufficient). Privilege boundaries, acceptance gates, corpus/provenance rules, output contracts, and safety checks are never deletion candidates. Deletions go through the same review + approval gates.
+- **Light framework, growing knowledge (anti-bloat).** Keep Skills lean and workflow-focused; store static domain rules in on-demand `references/*.md`, external literature in shared RAG (`aris-knowledge`), and deterministic checks in Python scripts/MCP tools. Enforce the 6-gate new-skill admission check and periodic merge/demote/retire self-simplification.
 - **Reviewer-gated.** Every patch goes through a fresh selected review before recommendation; same-family positives remain provisional.
 - **Reversible.** Always back up before applying. Always log what changed.
 - **User-approved.** Never auto-apply. Present, explain, let the user decide.
