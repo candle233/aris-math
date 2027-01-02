@@ -134,7 +134,7 @@
 
 ## 2. 📢 [Changelog →](CHANGELOG.md)
 
-> 📐 **ARIS Math Branch Updates (`math`)** — Curated from upstream ARIS (85 → **47** skills, `--profile core` = **33** core research skills): pruned non-math/engineering skills, consolidated 12 standalone search skills into `/research-lit` on-demand references (`skills/research-lit/references/sources-*.md`), upgraded `math_rag` to a Top-K funnel + optional dense HTTP embeddings, added general `math_loop` probes (`sympy` / `numeric` / `lean4`), natively bundled **`/lean4`** (upstream `lean4-skills` v4.12.0, MIT) with dual mirrors, 4 proof subagents, portable `tools/lean4/{bin,lib}/` runtime, and **`/aris-analysis`**. Upstream year-end highlights are preserved → [Read the changelog](CHANGELOG.md#2026-12).
+> 📐 **ARIS Math Branch Updates (`math`)** — Curated from upstream ARIS (85 → **48** skills, `--profile core` = **34** core research skills): pruned non-math/engineering skills, consolidated 12 standalone search skills into `/research-lit` on-demand references (`skills/research-lit/references/sources-*.md`), upgraded `math_rag` to a Top-K funnel + optional dense HTTP embeddings, added general `math_loop` probes (`sympy` / `numeric` / `lean4`), natively bundled **`/lean4`** (upstream `lean4-skills` v4.12.0, MIT) with dual mirrors, 4 proof subagents, portable `tools/lean4/{bin,lib}/` runtime, **`/aris-analysis`**, and content-driven **`/venue-match`** (33 math/theory journals, 8 publisher LaTeX templates & domain-adaptive reviewer personas). Upstream year-end highlights are preserved → [Read the changelog](CHANGELOG.md#2026-12).
 
 Update copied skills · Claude Code `bash tools/smart_update.sh --apply` · Codex `bash tools/smart_update_codex.sh --apply`
 
@@ -180,9 +180,9 @@ cd ~/your-project && claude
 
 ## 4. ✨ Features
 
-ARIS ships **47+ skills** focused on mathematics, theory, and general research workflows — spanning literature review, formal proofs & Lean 4, ideation, experiments, cross-model auditing, paper writing, talks, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
+ARIS ships **48+ skills** focused on mathematics, theory, and general research workflows — spanning literature review, formal proofs & Lean 4, ideation, experiments, cross-model auditing, paper writing, talks, and meta-utilities — designed around **breadth (parallel/adaptive runtime) · adversarial cross-model review (accuracy) · persistent Research Wiki (memory)**. Whatever drives a loop, **it can drive, never acquit**.
 
-- 📊 **47 composable skills** — run standalone or chain via `/research-pipeline` (default `AUTO_WRITE=false`, stops at `NARRATIVE_REPORT.md`; add `auto_write: true, venue: ...` for W3).
+- 📊 **48 composable skills** — run standalone or chain via `/research-pipeline` (default `AUTO_WRITE=false`, stops at `NARRATIVE_REPORT.md`; add `auto_write: true, venue: ...` for W3, or run `/venue-match` for human-confirmed math/theory journal selection).
 - 🧮 **Full math & Lean 4 formalization stack** — `/aris-analysis` (real analysis, measure theory, functional analysis, counterexample scaling, general `sympy`/`numeric`/`lean4` probes & proof auditing), `/formula-derivation`, `/proof-writer`, `/proof-checker`, `/proof-orchestrator`, `/lean-formalize` (A/B/C cross-family alignment & axiom audits), and bundled `/lean4` (12 Lean 4 workflows, 4 proof subagents under `agents/`, 21 portable helper wrappers under `tools/lean4/bin/`, optional `lean-lsp-mcp`).
 - 📚 **Unified academic full-text & multi-platform retrieval** — `/research-lit` routes Sci-Bot MCP (semantic journal search, batch DOI PDF check, full-text PDF reading), Agent Reach, arXiv, OpenAlex, Semantic Scholar, DeepXiv, AlphaXiv, Exa, Keenable, Firecrawl, WebRouter, and debugging search via on-demand `references/sources-*.md`, plus **[Research Wiki](#-research-wiki--persistent-research-memory)** conditional memory and Personal Research Taste.
 - 🤖 **Cross-model adversarial review** — fast executor paired with an independent reviewer (Codex GPT-6-Astra by default; optional `— reviewer: oracle-pro` → **GPT-5.5 Pro**), plus DBLP/CrossRef anti-hallucination citations.
@@ -192,7 +192,7 @@ ARIS ships **47+ skills** focused on mathematics, theory, and general research w
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
 
-→ **[Browse all 47 skills by category (`docs/SKILLS_CATALOG.md`) →](docs/SKILLS_CATALOG.md)** · **[See workflow diagram →](#workflows)** · **[See a real overnight run →](#score-progression)**
+→ **[Browse all 48 skills by category (`docs/SKILLS_CATALOG.md`) →](docs/SKILLS_CATALOG.md)** · **[See workflow diagram →](#workflows)** · **[See a real overnight run →](#score-progression)**
 
 ---
 
@@ -260,7 +260,8 @@ Shared context (optional)
 | **Method & plan only** | `/research-refine-pipeline` | Problem anchor + minimal subtraction refinement → claim-driven VoI plan | [W1](docs/WORKFLOWS.md#workflow-1) |
 | **W1.5 Experiment bridge** | `/experiment-bridge` | Base-repo-first code → cross-model review → M0 Sanity → M1 Smoke (explicit `GO`) → M2 GPUs | [W1.5](docs/WORKFLOWS.md#workflow-1-5) |
 | **W2 Auto review loop** | `/auto-review-loop "topic"` | Stops positively only when `score ≥ 6` AND `ready/almost` (`medium`/`hard`/`nightmare`; trace-indexed memory) | [W2](docs/WORKFLOWS.md#workflow-2) |
-| **W3 Paper writing** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-evidence matrix → Okabe-Ito/Type-42 plots + `html`/`mermaid` vectors → Launch Mindset PDF + 2 polish rounds | [W3](docs/WORKFLOWS.md#workflow-3) |
+| **W3 Paper writing** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-evidence matrix → Okabe-Ito/Type-42 plots + `html`/`mermaid` vectors → Launch Mindset PDF (ML/IEEE + 8 math publisher templates) + 2 polish rounds | [W3](docs/WORKFLOWS.md#workflow-3) |
+| **Journal match** | `/venue-match "NARRATIVE_REPORT.md"` | Profiles draft + prior-work `.bib`/literature venues → tiered 3–5 journal shortlist (33 math/theory journals + ML/IEEE) → human-confirmed `.aris/venue.json` | [Catalog](docs/SKILLS_CATALOG.md) |
 | **W4 Rebuttal** | `/rebuttal "paper/ + reviews"` | 3 safety gates + stress test (Claude up to 5 rounds; Codex 1) → `VENUE_MODE` outputs | [W4](docs/WORKFLOWS.md#workflow-4) |
 | **W5 Resubmit** | `/resubmit-pipeline` | Text-only venue port: no new experiments, frozen bib, physical isolation, 5-layer anonymity, `/kill-argument` | [W5 Guide](docs/RESUBMIT_AND_TALK.md) |
 | **W6 Conference talk** | `/paper-talk "paper/"` | Outline → Beamer/PPTX + notes → `/slides-polish` → optional `assurance: conference-ready` | [W6 Guide](docs/RESUBMIT_AND_TALK.md) |

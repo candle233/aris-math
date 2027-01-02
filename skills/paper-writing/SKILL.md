@@ -38,7 +38,7 @@ In this hybrid pack, the pipeline itself is unchanged, but `paper-plan` and `pap
 
 Writer choice is independent of reviewer routing. Accept user/project preferences in natural language or `— writer: antigravity, writer-model: gemini-4-argon-high, writer-effort: high`; follow `../shared-references/writing-principles.md` for configured-worker use and executor fallback. Carry these writer options and any active writer session to `/paper-write` and the fix-implementation phase of `/auto-paper-improvement-loop`, separately from reviewer/model/effort overrides. Apply its Launch Mindset from planning through final revision.
 
-- **VENUE = `ICLR`** — Target venue. Options: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL` (IEEE Transactions / Letters), `IEEE_CONF` (IEEE conferences). Affects style file, page limit, citation format.
+- **VENUE = `ICLR`** — Target venue. Supports ML/IEEE venues (`ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF`), 8 math publisher-family generics (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `INFORMS_JOURNAL`, `JMLR`, `TMLR`), and 33 named math/theory journal shorthands (e.g., `MATHPROG`, `SIOPT`, `MOR`, `OR`, `JOTA`, `COAP`, `OMS`, `AOP`, `AAP`, `SPA`, `PTRF`, `FINSTOCH`, `SIFIN`, `MATHFIN`, `AOS`, `BERNOULLI`, `FOCM`, `SIMODS`, `SINUM`, `NUMMATH`, `MCOM`, `SIMA`, `CPAM`, `JFA`, `ARMA`, `CVPDE`, `INVENT`, `ANNALS`, `JAMS`, `TAMS`, `SICON`) — see [`../shared-references/math-journal-catalog.md`](../shared-references/math-journal-catalog.md). If `venue` is omitted inline, check `.aris/venue.json` (`confirmed_by_human: true`) before defaulting. Pass `— venue: recommend` to run `/venue-match` first and pause for explicit human confirmation before Phase 1.
 - **MAX_IMPROVEMENT_ROUNDS = 2** — Number of review→fix→recompile rounds in the improvement loop.
 - **REVIEWER_MODEL = `gpt-6-astra`** — Model used via Codex MCP for plan review, figure review, writing review, and improvement loop.
 - **AUTO_PROCEED = true** — Auto-continue between phases. Set `false` to pause and wait for user approval after each phase.
@@ -159,7 +159,7 @@ discouraged for actual submissions. See
 Invoke `/paper-plan` to create the structural outline:
 
 ```
-/paper-plan "$ARGUMENTS"
+/paper-plan "$ARGUMENTS" — venue: $VENUE
 ```
 
 If `— style-ref: <source>` was passed in `$ARGUMENTS` and the helper succeeded above, append `— style-ref: <source>` to the invocation: `/paper-plan "<topic> — style-ref: <source>"`. (Writer-side phase — forwarding is allowed; reviewer/auditor phases below must not see the style ref.)
@@ -379,7 +379,7 @@ These are complementary, not mutually exclusive: you can run multiple generators
 Invoke `/paper-write` to generate section-by-section LaTeX, forwarding any writer options:
 
 ```
-/paper-write "PAPER_PLAN.md"
+/paper-write "PAPER_PLAN.md" — venue: $VENUE
 ```
 
 If `— style-ref: <source>` was passed in `$ARGUMENTS` and the helper succeeded above, append `— style-ref: <source>` to the invocation: `/paper-write "PAPER_PLAN.md — style-ref: <source>"`.
@@ -411,7 +411,7 @@ Shall I proceed with compilation?
 Invoke `/paper-compile` to build the PDF:
 
 ```
-/paper-compile "paper/"
+/paper-compile "paper/" — venue: $VENUE
 ```
 
 **What this does:**
@@ -493,7 +493,7 @@ else:
 Invoke `/auto-paper-improvement-loop` to polish the paper, forwarding the same writer options and available writer session for prose fixes:
 
 ```
-/auto-paper-improvement-loop "paper/"
+/auto-paper-improvement-loop "paper/" — venue: $VENUE
 ```
 
 If `— style-ref: <source>` was passed in `$ARGUMENTS` and the helper succeeded above, append `— style-ref: <source>` to the invocation: `/auto-paper-improvement-loop "paper/ — style-ref: <source>"`. The improvement loop's reviewer sub-agent will still NOT see the style ref (the loop's own SKILL forbids it); only the fix-implementation phase consumes it.
@@ -557,7 +557,7 @@ THEORY_ENV_COUNT=$(rg -c '\\begin\{(theorem|lemma|proposition|corollary)\}' pape
 SCOPE_HINT=$(rg -i 'general(ization)?|broad|universal|across|any [A-Za-z]+ model|holds for' paper/sections/0*abstract* 2>/dev/null | head -1)
 
 if [ "$THEORY_ENV_COUNT" -ge 5 ] || [ -n "$SCOPE_HINT" ]; then
-    /kill-argument "paper/"
+    /kill-argument "paper/" — venue: $VENUE
     KILL_VERDICT=$(jq -r '.verdict' paper/KILL_ARGUMENT.json)
     KILL_REASON=$(jq -r '.reason_code' paper/KILL_ARGUMENT.json)
 fi
@@ -853,7 +853,7 @@ or directly if `assurance=draft`)
 # Paper Writing Pipeline Report
 
 **Input**: [NARRATIVE_REPORT.md or topic]
-**Venue**: [ICLR/NeurIPS/ICML/CVPR/ACL/AAAI/ACM/IEEE_JOURNAL/IEEE_CONF]
+**Venue**: [resolved VENUE code — e.g., SIOPT / MATHPROG / FINSTOCH / JMLR / TMLR / AMS_MATH / ICLR / NeurIPS / ICML / IEEE_JOURNAL]
 **Assurance**: [draft | submission]
 **Submission-ready**: [yes | provisional | no]   <!-- yes iff assurance=submission AND verifier exit 0 AND overall_assurance=accepted; provisional iff exit 0 with overall_assurance=provisional (same-family/legacy review — do NOT present as independently accepted); no otherwise -->
 **Forensics**: [NO_NEW_BLOCKER | WARN: <n> open obligations | BLOCK | skipped (opted out) | skipped (draft)]   <!-- from .aris/forensics/gate.json — upstream verdict verbatim in parentheses; NO_NEW_BLOCKER means "no flag found", never an acquittal -->
@@ -899,7 +899,7 @@ or directly if `assurance=draft`)
 ## Next Steps
 - [ ] Visual inspection of PDF
 - [ ] Add any missing manual figures
-- [ ] Submit to [venue] via OpenReview / CMT / HotCRP
+- [ ] Submit to [venue] via its official portal (Editorial Manager / ScholarOne / SIAM / IMS EJMS / INFORMS / JMLR / OpenReview / CMT / HotCRP)
 ```
 
 ## Output Protocols

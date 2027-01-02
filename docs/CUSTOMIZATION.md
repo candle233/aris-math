@@ -31,7 +31,7 @@ All pipeline behaviors are configurable via inline overrides — append `— key
 | `code review` | `true` | GPT-6-Astra xhigh reviews experiment code before GPU deployment. Set `false` to skip |
 | `wandb` | `false` | Auto-add W&B logging to experiment scripts. Set `true` + configure `wandb_project` in CLAUDE.md. `/monitor-experiment` pulls training curves from W&B |
 | `illustration` | `gemini` | AI/vector illustration in Workflow 3: `gemini` (default, needs `GEMINI_API_KEY`), `html` (offline HTML/CSS+SVG → vector PDF via `figure-spec`), `codex-image2` (Codex bridge), `mermaid` (free), or `false` (skip) |
-| `venue` | `ICLR` | Target venue: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF`. Determines LaTeX style file and page limit |
+| `venue` | `ICLR` | Target venue: ML/IEEE (`ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF`), 8 math publisher generics (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `INFORMS_JOURNAL`, `JMLR`, `TMLR`), or 33 named math/theory journals (e.g., `MATHPROG`, `SIOPT`, `MOR`, `OR`, `AOP`, `AAP`, `SPA`, `FINSTOCH`, `SIFIN`, `AOS`, `FOCM`, `SIMA`, `CPAM`, `JFA`, `ARMA`, `ANNALS`, `INVENT`, `JAMS`). See [`math-journal-catalog.md`](../skills/shared-references/math-journal-catalog.md) or run `/venue-match` for tiered recommendations (human-confirmed `.aris/venue.json`) |
 | `base repo` | `false` | GitHub repo URL to clone as base codebase (e.g., `— base repo: https://github.com/org/project`). No code? Build on top of an open-source project |
 | `gpu` | `local` | GPU target: `local` (default), `remote` (SSH server), or `vast` (rent on-demand from [Vast.ai](https://vast.ai) — auto-provision, auto-destroy) |
 | `compact` | `false` | Generate compact summary files (`IDEA_CANDIDATES.md`, `findings.md`, `EXPERIMENT_LOG.md`) for short-context models and session recovery |
@@ -177,7 +177,7 @@ Override inline: `/paper-write — target venue: NeurIPS, illustration: mermaid`
 | Constant | Default | Description |
 |----------|---------|-------------|
 | `DBLP_BIBTEX` | true | Fetch real BibTeX from DBLP/CrossRef instead of LLM-generated entries |
-| `TARGET_VENUE` | `ICLR` | Target venue: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF` |
+| `TARGET_VENUE` | `ICLR` | Target venue format: ML/IEEE venues, 8 math publisher generics (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `INFORMS_JOURNAL`, `JMLR`, `TMLR`), and 33 named math/theory journals (`skills/shared-references/math-journal-catalog.md`; use `/venue-match` to recommend) |
 | `ANONYMOUS` | true | Use anonymous author block for blind review. Note: most IEEE venues are NOT anonymous — set `false` for IEEE |
 | `MAX_PAGES` | 9 | Page limit. ML conferences: main body excl. refs. IEEE: total pages incl. refs |
 | `ILLUSTRATION` | `gemini` | Illustration mode: `gemini` (default, needs `GEMINI_API_KEY`), `html` (offline HTML/CSS+SVG → PDF), `codex-image2`, `mermaid` (free), or `false` (skip) |

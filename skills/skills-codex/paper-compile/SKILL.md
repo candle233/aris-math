@@ -13,7 +13,7 @@ Compile the LaTeX paper and fix any issues: **$ARGUMENTS**
 - **ENGINE = `pdflatex`** — LaTeX engine. Options: `pdflatex` (default), `xelatex` (for CJK/custom fonts), `lualatex`.
 - **MAX_COMPILE_ATTEMPTS = 3** — Maximum attempts to fix errors and recompile.
 - **PAPER_DIR = `paper/`** — Directory containing LaTeX source files.
-- **MAX_PAGES** — Page limit. ML conferences: main body to Conclusion end (excluding references & appendix). ICLR=9, NeurIPS=9, ICML=8. **IEEE venues: references ARE included in page count.** IEEE journal ≈ 12-14 pages, IEEE conference ≈ 5-8 pages (all inclusive).
+- **MAX_PAGES** — Page limit. ML conferences: main body to Conclusion end (excl. references & appendix): ICLR=9, NeurIPS=9, ICML=8. **IEEE venues: references ARE included** (journal ≈ 12-14 pp., conference ≈ 5-8 pp.). **Math/theory journals** (per `../shared-references/math-journal-catalog.md`): flexible length — warn only when exceeding an explicit journal limit (e.g., `OR` ~32 pp. double-spaced incl. refs).
 - **RESCUE_ON_REPEAT_FAILURE = true** — If the same compile class fails after two attempts, preserve `compile.log` and ask for a focused rescue / second opinion before further edits.
 
 ## Workflow
@@ -60,11 +60,11 @@ latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex 2>&1 | tee compile
 
 If compilation fails, read `compile.log` and fix common errors:
 
-**Missing packages:**
+**Missing packages / publisher class files:**
 ```
 ! LaTeX Error: File `somepackage.sty' not found.
 ```
-→ Install via `tlmgr install somepackage` or remove the `\usepackage` if unused.
+→ For missing general packages, install via `tlmgr install somepackage` or remove unused `\usepackage`. For missing **publisher-only journal classes** (`siamart220329.cls`, `sn-jnl.cls`, `imsart.cls`, `informs3.cls`, `jmlr2e.sty`, `tmlr.sty`), do **NOT** delete the journal formatting silently — print the official download URL from `paper-write/templates/<template>.tex` and inform the user they can install the class for the portal build or temporarily switch to the commented `amsart`/`article` local-drafting fallback inside the template.
 
 **Undefined references:**
 ```
@@ -155,7 +155,9 @@ grep -c "Citation.*undefined" compile.log
 
 **For ML conferences (ICLR/NeurIPS/ICML/CVPR/ACL/AAAI):** Main body = first page through end of Conclusion section (not necessarily §5 — could be §6, §7, or §8 depending on structure). References and appendix are NOT counted.
 
-**For IEEE venues:** The TOTAL page count (including references) must fit within the limit. There is no separate "main body" counting — everything up to and including the references counts.
+**For IEEE venues (and `OR`):** The TOTAL page count (including references) must fit within the venue limit (`OR` guideline: ~32 pp. double-spaced).
+
+**For math/theory journals (flexible length):** Report total pages (body + refs + appendix) against the journal's typical range from `../shared-references/math-journal-catalog.md`; do **not** treat >9 pages as a failure.
 
 **Precise check using `pdftotext`:**
 ```bash
@@ -203,7 +205,7 @@ This prevents confusion from leftover files when section structure changes (e.g.
 
 For conference submission, additional checks:
 
-- [ ] **Anonymous**: no author names, affiliations, or self-citations that reveal identity
+- [ ] **Blinding matches venue policy**: anonymized (no author names, affiliations, grants, or self-identifying cites) for **double-blind** venues (ML conferences, `OR`, `TMLR`); full author/affiliation block **kept** for **single-blind** math journals (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `MOR`, `JMLR`) and IEEE venues — do **not** strip authors on single-blind submissions!
 - [ ] **Page limit**: main body within MAX_PAGES (to end of Conclusion)
 - [ ] **Font embedding**: all fonts embedded in PDF (inspect the `emb` column explicitly — `sub=yes`/`uni=yes` hides `emb=no` under naive `grep -v yes` — and flag any `Type 3` bitmap fonts; propagate `pdffonts` failure)
   ```bash
@@ -248,6 +250,18 @@ For conference submission, additional checks:
 | Venue | Style File | Citation | Page Limit | Refs in limit? | Submission |
 |-------|-----------|----------|------------|----------------|------------|
 | ICLR 2026 | `iclr2026_conference.sty` | `natbib` (`\citep`/`\citet`) | 9 pages (to Conclusion end) | No | OpenReview |
+| NeurIPS 2026 | `neurips_2026.sty` | `natbib` (`\citep`/`\citet`) | 9 pages (to Conclusion end) | No | OpenReview |
+| ICML 2026 | `icml2026.sty` | `natbib` (`\citep`/`\citet`) | 8 pages (to Conclusion end) | No | OpenReview |
+| IEEE Journal | `IEEEtran.cls` [journal] | `cite` (`\cite{}`, numeric) | ~12-14 pp. (Transactions) / ~4-5 (Letters) | **Yes** | IEEE Author Portal / ScholarOne |
+| IEEE Conference | `IEEEtran.cls` [conference] | `cite` (`\cite{}`, numeric) | 5-8 pages (varies by conf) | **Yes** | EDAS / IEEE Author Portal |
+| AMS / General Math (`AMS_MATH`) | `amsart.cls` (native) | `amsplain` (`\cite{}`) | Flexible (15–45 pp.) | No | Journal Portal |
+| SIAM (`SIAM_JOURNAL`) | `siamart220329.cls` (external) | `siamplain` (`\cite{}`) | Flexible (~20–35 pp.) | No | SIAM Editorial Manager |
+| Springer Math (`SPRINGER_MATH`) | `sn-jnl.cls` (external) | `sn-mathphys-num` / `sn-basic` | Flexible (~20–40 pp.) | No | Springer SNAPP / EM |
+| Elsevier Math (`ELSEVIER_MATH`) | `elsarticle.cls` (native) | `elsarticle-num` / `-harv` (`natbib`) | Flexible (~20–40 pp.) | No | Elsevier Editorial Manager |
+| IMS (`IMS_JOURNAL`) | `imsart.cls` (external) | `imsart-number` / `-nameyear` | Flexible (~20–35 pp.) | No | IMS EJMS |
+| INFORMS (`MOR` / `OR`) | `informs3.cls` (external) | `informs2014` (`natbib`) | `MOR` flexible; `OR` ~32 pp. | `OR`: **Yes** | INFORMS ScholarOne |
+| JMLR (`JMLR`) | `jmlr2e.sty` (external) | `natbib` author-year | Flexible (~25–50 pp.) | No | JMLR Submission |
+| TMLR (`TMLR`) | `tmlr.sty` (external) | `tmlr` (`natbib`) | Flexible | No | OpenReview (double-blind) |
 | NeurIPS 2025 | `neurips_2025.sty` | `natbib` (`\citep`/`\citet`) | 9 pages (to Conclusion end) | No | OpenReview |
 | ICML 2025 | `icml2025.sty` | `natbib` (`\citep`/`\citet`) | 8 pages (to Conclusion end) | No | OpenReview |
 | IEEE Journal | `IEEEtran.cls` [journal] | `cite` (`\cite{}`, numeric) | ~12-14 pages (Transactions) / ~4-5 (Letters) | **Yes** | IEEE Author Portal / ScholarOne |

@@ -134,7 +134,7 @@
 
 ## 2. 📢 [更新日志 →](CHANGELOG_CN.md)
 
-> 📐 **ARIS Math 分支更新（`math`）** —— 基于上游 ARIS 深度精简与 Wave 1 检索收口（85 → **47** 项技能，`--profile core` = **33** 项核心科研技能）：移除非数学/工程技能并将 12 个细分检索技能无损归入 `/research-lit/references/sources-*.md`；升级 `math_rag` 两阶段 Top-K 召回漏斗与可选 HTTP 稠密 embedding 后端；落地 `math_loop` 通用探针协议（`sympy` / `numeric` / `lean4`）；原生集成 **`/lean4`**（上游 [`lean4-skills`](https://github.com/cameronfreer/lean4-skills) v4.12.0，MIT）与 **`/aris-analysis`**。上游底座更新详见 [CHANGELOG_CN.md →](CHANGELOG_CN.md#2026-12) ✨
+> 📐 **ARIS Math 分支更新（`math`）** —— 基于上游 ARIS 深度精简与 Wave 1 检索收口（85 → **48** 项技能，`--profile core` = **34** 项核心科研技能）：移除非数学/工程技能并将 12 个细分检索技能无损归入 `/research-lit/references/sources-*.md`；升级 `math_rag` 两阶段 Top-K 召回漏斗与可选 HTTP 稠密 embedding 后端；落地 `math_loop` 通用探针协议（`sympy` / `numeric` / `lean4`）；原生集成 **`/lean4`**（上游 [`lean4-skills`](https://github.com/cameronfreer/lean4-skills) v4.12.0，MIT）与 **`/aris-analysis`**；新增内容驱动选刊技能 **`/venue-match`**（覆盖 33 本数学/理论期刊、8 类出版商 LaTeX 模板与领域自适应审稿视角）。上游底座更新详见 [CHANGELOG_CN.md →](CHANGELOG_CN.md#2026-12) ✨
 
 更新复制安装的技能 · Claude Code `bash tools/smart_update.sh --apply` · Codex `bash tools/smart_update_codex.sh --apply`
 
@@ -180,9 +180,9 @@ cd ~/your-project && claude
 
 ## 4. ✨ 功能亮点
 
-ARIS 现有 **47+ 个 skill**，聚焦数学、理论与通用科研工作流，覆盖文献调研、定理证明与 Lean 4 形式化、选题构思、实验执行、跨模型审计、论文写作、演讲与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
+ARIS 现有 **48+ 个 skill**，聚焦数学、理论与通用科研工作流，覆盖文献调研、定理证明与 Lean 4 形式化、选题构思、实验执行、跨模型审计、论文写作、演讲与元优化——围绕 **广度（自适应并行运行时）· 跨模型对抗审（准确性）· 持久化 Research Wiki（记忆性）** 三角分工。无论循环由谁推进：**能推进，不能定案**。
 
-- 📊 **47 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3）。
+- 📊 **48 个可组合 skill** — 可单独调用，也可经 `/research-pipeline` 串联（默认 `AUTO_WRITE=false` 停在 `NARRATIVE_REPORT.md`；设 `auto_write: true, venue: ...` 才续写 W3，或运行 `/venue-match` 人工确认数学/理论目标期刊）。
 - 🧮 **完整数学与 Lean 4 形式化栈** — `/aris-analysis`（实分析/测度论/泛函分析、反例尺度构造、`sympy`/`numeric`/`lean4` 通用计算探针与证明审计）、`/formula-derivation`、`/proof-writer`、`/proof-checker`、`/proof-orchestrator`、`/lean-formalize`（A/B/C 跨模型命题对齐与传递公理审计）以及内置 `/lean4`（12 个 Lean 4 工作流、`agents/` 下 4 个证明子代理、`tools/lean4/bin/` 下 21 个便携辅助脚本、可选 `lean-lsp-mcp`）。
 - 📚 **统一学术全文与多平台检索** — `/research-lit` 统一路由 Sci-Bot MCP（期刊语义搜索、批量 DOI PDF 检查、PDF 全文阅读）、Agent Reach、arXiv、OpenAlex、Semantic Scholar、DeepXiv、AlphaXiv、Exa、Keenable、Firecrawl、WebRouter 与调试检索（12 份按需 `references/sources-*.md`），配合 **[Research Wiki](#-research-wiki--persistent-research-memory)** 条件记忆与个人科研品味。
 - 🤖 **跨模型对抗审** — 快速执行搭配独立审稿人（默认 Codex GPT-6-Astra；可选 `— reviewer: oracle-pro` → **GPT-5.5 Pro**），配合 DBLP/CrossRef 反幻觉引用核查。
@@ -192,7 +192,7 @@ ARIS 现有 **47+ 个 skill**，聚焦数学、理论与通用科研工作流，
 <a id="skills-catalog"></a>
 <a id="-skills-catalog"></a>
 
-→ **[按类别浏览全部 47 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
+→ **[按类别浏览全部 48 个 skill（`docs/SKILLS_CATALOG.md`）→](docs/SKILLS_CATALOG.md)** · **[查看工作流总图 →](#workflows)** · **[查看真实过夜运行轨迹 →](#score-progression)**
 
 ---
 
@@ -260,7 +260,8 @@ W3  论文写作  /paper-writing
 | **仅方案精炼与实验计划** | `/research-refine-pipeline` | 冻结问题锚点 + 减法精炼 → claim-driven VoI 实验计划 | [W1](docs/WORKFLOWS_CN.md#workflow-1) |
 | **W1.5 实验桥接** | `/experiment-bridge` | Base Repo 优先实现 → 跨模型审码 → M0 Sanity → M1 冒烟（明确 `GO`）→ M2 GPU 队列 | [W1.5](docs/WORKFLOWS_CN.md#workflow-1-5) |
 | **W2 自动科研循环** | `/auto-review-loop "topic"` | 仅当 `score ≥ 6` 且 `ready/almost` 正向停止（`medium`/`hard`/`nightmare`；trace 索引记忆） | [W2](docs/WORKFLOWS_CN.md#workflow-2) |
-| **W3 论文写作** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-Evidence 矩阵 → Okabe-Ito/Type-42 图 + `html`/`mermaid` 矢量图 → 发布会叙事 PDF + 2 轮润色 | [W3](docs/WORKFLOWS_CN.md#workflow-3) |
+| **W3 论文写作** | `/paper-writing "NARRATIVE_REPORT.md"` | Claims-Evidence 矩阵 → Okabe-Ito/Type-42 图 + `html`/`mermaid` 矢量图 → 发布会叙事 PDF（ML/IEEE + 8 类数学出版商模板）+ 2 轮润色 | [W3](docs/WORKFLOWS_CN.md#workflow-3) |
+| **内容选刊** | `/venue-match "NARRATIVE_REPORT.md"` | 剖析草稿 + 同类文献 `.bib`/检索分布 → 梯度 3–5 本期刊清单（33 本数学/理论期刊 + ML/IEEE）→ 人工确认写入 `.aris/venue.json` | [目录](docs/SKILLS_CATALOG.md) |
 | **W4 审稿回复** | `/rebuttal "paper/ + reviews"` | 三道安全门 + 压测（Claude 最多 5 轮；Codex 1 轮）→ 按 `VENUE_MODE` 输出 | [W4](docs/WORKFLOWS_CN.md#workflow-4) |
 | **W5 跨会重投** | `/resubmit-pipeline` | 纯文本跨会移植：零新实验、冻结 bib、物理隔离、5 层匿名、`/kill-argument` | [W5 指南](docs/RESUBMIT_AND_TALK_CN.md) |
 | **W6 会议演讲** | `/paper-talk "paper/"` | 提纲 → Beamer/PPTX + 讲稿 → `/slides-polish` → 可选 `assurance: conference-ready` | [W6 指南](docs/RESUBMIT_AND_TALK_CN.md) |

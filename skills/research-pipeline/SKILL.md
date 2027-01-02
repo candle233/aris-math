@@ -77,7 +77,7 @@ does not establish an empirical claim.
 - **BASE_REPO = false** — GitHub repo URL to use as base codebase. When set, `/experiment-bridge` clones the repo first and implements experiments on top of it. When `false` (default), writes code from scratch or reuses existing project files. Passed through to `/experiment-bridge`.
 - **COMPACT = false** — When `true`, generates compact summary files for short-context models and session recovery. Passed through to `/idea-discovery` and `/experiment-bridge`.
 - **AUTO_WRITE = false** — When `true`, automatically invoke Workflow 3 (`/paper-writing`) after Stage 4. `VENUE` is needed only when Stage 5 begins — a missing venue defers paper writing; it never blocks Stages 1-4. When `false` (default), Stage 4 generates `NARRATIVE_REPORT.md` and stops — user invokes `/paper-writing` manually.
-- **VENUE = (unset)** — Target venue for paper writing; bound only when Stage 5 begins. Options: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_CONF`, `IEEE_JOURNAL`. No default: a missing venue defers paper writing — it never blocks Stages 1-4 and is never guessed.
+- **VENUE = (unset)** — Target venue for paper writing; bound only when Stage 5 begins. Supports ML/IEEE venues (`ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_CONF`, `IEEE_JOURNAL`), 8 math publisher-family generics (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `INFORMS_JOURNAL`, `JMLR`, `TMLR`), and 33 named math/theory journal shorthands per [`../shared-references/math-journal-catalog.md`](../shared-references/math-journal-catalog.md). If omitted inline, checks `.aris/venue.json` (`confirmed_by_human: true`). No default: a missing venue triggers `/venue-match` (`interactive` when `AUTO_PROCEED=false`, `advisory` + defer Stage 5 when `AUTO_PROCEED=true`) and is never guessed.
 - **RENDER_HTML = true** — When `true` (default), auto-render `NARRATIVE_REPORT.md` to HTML at Stage 4 completion via `/render-html`. Uses `--no-review` (this is an internal handoff doc to `/paper-writing`, not a reviewer-facing final artifact — the upstream Stage 3 auto-review loop already cross-model-reviewed the claims). Set `false` to skip, or pass `— render html: false`. **Non-blocking**: if `/render-html` fails or Codex MCP is unavailable, log the failure and continue — the HTML view is a nice-to-have, not a Stage 4 prerequisite.
 
 - **RESUMABLE = true** — When `true` (default), the pipeline records per-stage state to `.aris/runs/<run_id>.json` so a crashed/interrupted run can resume via `/research-pipeline — resume <run_id>` instead of restarting. Stage status splits `done` (executor finished writing) from `accepted` (the stage's cross-model gate / deterministic verifier passed); resume re-validates any `done`-but-unaccepted stage. See `shared-references/resumable-runs.md`.
@@ -206,7 +206,7 @@ If `RESEARCH_BRIEF.md` exists in the project root, it will be automatically load
 Invoke the idea discovery pipeline (use a distinct child run ID such as `<slug>-<date>-w1` when `RESUMABLE=true` so it never collides with this parent run's phases):
 
 ```
-/idea-discovery "$ARGUMENTS" — AUTO_PROCEED: $AUTO_PROCEED, base repo: $BASE_REPO
+/idea-discovery "$ARGUMENTS" — AUTO_PROCEED: $AUTO_PROCEED, base repo: $BASE_REPO${VENUE:+, venue: $VENUE}
 ```
 
 This internally runs: `/research-lit` → `/idea-creator` → `/novelty-check` → `/research-review` (when `BASE_REPO` is set, read the real task-relevant execution chain of official/reproducible baseline code before proposing changes; never rank repos by GitHub stars alone).
@@ -331,7 +331,7 @@ experiment handoff, independent of the overnight stall counter.
 Only after **Continue**, pass the original target and decision record into the review loop:
 
 ```
-/auto-review-loop "$ARGUMENTS — [chosen idea title], difficulty: $REVIEWER_DIFFICULTY"
+/auto-review-loop "$ARGUMENTS — [chosen idea title], difficulty: $REVIEWER_DIFFICULTY${VENUE:+, venue: $VENUE}"
 ```
 
 **What this does (up to 4 rounds):**
@@ -410,12 +410,11 @@ The narrative report must contain:
 Proceeding with paper writing...
 ```
 
-Checks before proceeding (venue binds HERE — Stages 1-4 are venue-independent):
-- If `VENUE` is missing: with `AUTO_PROCEED=false`, ask now. With
-  `AUTO_PROCEED=true`, do not guess and do not wait — stamp
-  "VENUE NOT SPECIFIED — paper writing deferred" in the report and checkpoint,
-  leave the paper-writing phase pending, and finish the run cleanly for a later
-  resume. Never silently pick a venue.
+Checks before proceeding (venue binds HERE — Stages 1-4 are venue-independent, though a bound `VENUE` or `.aris/venue.json` informs domain reviewer personas):
+- First check if `VENUE` was passed inline or exists in `.aris/venue.json` with `"confirmed_by_human": true`.
+- If `VENUE` is still missing:
+  - With `AUTO_PROCEED=false`: invoke `/venue-match "NARRATIVE_REPORT.md" — mode: interactive`, present the tiered 3–5 journal shortlist, and **pause** for the user's explicit selection (never silently bind). Once confirmed, write `.aris/venue.json` via `venue_match.py write-choice ... --confirmed-by-human` and continue to `/paper-writing`.
+  - With `AUTO_PROCEED=true`: do **not** guess and do **not** wait — invoke `/venue-match "NARRATIVE_REPORT.md" — mode: advisory` to generate `VENUE_RECOMMENDATION.md` (without writing `.aris/venue.json`), stamp `"VENUE NOT SPECIFIED — paper writing deferred (see VENUE_RECOMMENDATION.md)"` in the report and checkpoint, leave the paper-writing phase pending, and finish the run cleanly for a later resume. Never silently pick a venue.
 - If manual figures are required: with `AUTO_PROCEED=false`, pause and list
   them. With `AUTO_PROCEED=true`, record "paper writing deferred (manual
   figures: <list>)" and finish cleanly the same way.

@@ -44,7 +44,7 @@ In this hybrid pack, the pipeline itself is unchanged, but `paper-plan` and `pap
 
 Writer choice is independent of reviewer routing. Accept user/project preferences in natural language or `— writer: antigravity, writer-model: gemini-4-argon-high, writer-effort: high`; follow `../shared-references/writing-principles.md` for configured-worker use and executor fallback. Carry these writer options and any active writer session to `/paper-write` and the fix-implementation phase of `/auto-paper-improvement-loop`, separately from reviewer/model/effort overrides. Apply its Launch Mindset from planning through final revision.
 
-- **VENUE = `ICLR`** — Target venue. Options: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL` (IEEE Transactions / Letters), `IEEE_CONF` (IEEE conferences). Affects style file, page limit, citation format.
+- **VENUE = `ICLR`** — Target venue. Supports ML/IEEE venues (`ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF`), 8 math publisher-family generics (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `INFORMS_JOURNAL`, `JMLR`, `TMLR`), and 33 named math/theory journal shorthands per [`../shared-references/math-journal-catalog.md`](../shared-references/math-journal-catalog.md). If omitted inline, check `.aris/venue.json` (`confirmed_by_human: true`) before defaulting. Pass `— venue: recommend` to run `$venue-match` first and pause for explicit human confirmation before Phase 1.
 - **MAX_IMPROVEMENT_ROUNDS = 2** — Number of review→fix→recompile rounds in the improvement loop.
 - **REVIEWER_MODEL = `gpt-6-astra`** — Model used via Codex MCP for plan review, figure review, writing review, and improvement loop.
 - **AUTO_PROCEED = true** — Auto-continue between phases. Set `false` to pause and wait for user approval after each phase.
@@ -115,7 +115,7 @@ discouraged for actual submissions. See
 Invoke `/paper-plan` to create the structural outline:
 
 ```
-/paper-plan "$ARGUMENTS"
+/paper-plan "$ARGUMENTS" — venue: $VENUE
 ```
 
 **What this does:**
@@ -306,7 +306,7 @@ These are complementary, not mutually exclusive: you can run multiple generators
 Invoke `/paper-write` to generate section-by-section LaTeX, forwarding any writer options:
 
 ```
-/paper-write "PAPER_PLAN.md"
+/paper-write "PAPER_PLAN.md" — venue: $VENUE
 ```
 
 **What this does:**
@@ -336,7 +336,7 @@ Shall I proceed with compilation?
 Invoke `/paper-compile` to build the PDF:
 
 ```
-/paper-compile "paper/"
+/paper-compile "paper/" — venue: $VENUE
 ```
 
 **What this does:**
@@ -418,7 +418,7 @@ else:
 Invoke `/auto-paper-improvement-loop` to polish the paper, forwarding the same writer options and available writer session for prose fixes:
 
 ```
-/auto-paper-improvement-loop "paper/"
+/auto-paper-improvement-loop "paper/" — venue: $VENUE
 ```
 
 **What this does (2 rounds):**
@@ -698,7 +698,7 @@ or directly if `assurance=draft`)
 # Paper Writing Pipeline Report
 
 **Input**: [NARRATIVE_REPORT.md or topic]
-**Venue**: [ICLR/NeurIPS/ICML/CVPR/ACL/AAAI/ACM/IEEE_JOURNAL/IEEE_CONF]
+**Venue**: [resolved VENUE code — e.g., SIOPT / MATHPROG / FINSTOCH / JMLR / TMLR / AMS_MATH / ICLR / NeurIPS / ICML / IEEE_JOURNAL]
 **Assurance**: [draft | submission]
 **Submission-ready**: [yes | provisional | no]   <!-- yes iff overall_assurance=accepted; provisional for same-family or complete legacy review -->
 **Forensics**: [NO_NEW_BLOCKER | WARN: <n> open obligations | BLOCK | n/a (opt-in, not requested)]   <!-- deterministic slice only; from .aris/forensics/gate.json — a WARN's open obligations MUST be listed in this report, never silently passed -->
@@ -744,7 +744,7 @@ or directly if `assurance=draft`)
 ## Next Steps
 - [ ] Visual inspection of PDF
 - [ ] Add any missing manual figures
-- [ ] Submit to [venue] via OpenReview / CMT / HotCRP
+- [ ] Submit to [venue] via its official portal (Editorial Manager / ScholarOne / SIAM / IMS EJMS / INFORMS / JMLR / OpenReview / CMT / HotCRP)
 ```
 
 ## Output Protocols

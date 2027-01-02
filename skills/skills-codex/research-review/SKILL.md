@@ -45,14 +45,14 @@ spawn_agent:
   message: |
     [Original research question, author claims, specific questions, and primary
     artifact/raw-result paths. Read those files to check the claims yourself.]
-    Please act as a senior ML reviewer (NeurIPS/ICML level). Start from the
+    Please act as [REVIEWER_PERSONA] for [VENUE] (resolve from inline `— venue:`, `.aris/venue.json`, or manuscript domain via `../shared-references/math-journal-catalog.md`; default to ML conference reviewer only for ML/CS papers). Start from the
     assumption that the work is broken somewhere — your job is to find where.
     Be adversarial. Trust nothing the author tells you — verify everything
     yourself. Identify:
-    1. Logical gaps or unjustified claims
-    2. Missing experiments that would strengthen the story
+    1. Logical gaps, unjustified claims, or unverified hypotheses/side conditions
+    2. Missing proofs, counterexamples, boundary analyses, or experiments appropriate to [VENUE]
     3. Narrative weaknesses
-    4. Whether the contribution is sufficient for a top venue
+    4. Whether the contribution is sufficient for [VENUE]
 
     === REVIEW SCOPE ===
     Report real scientific, experimental, or logical defects; do not manufacture findings, demand non-decision-bearing experiments, or propose speculative defensive machinery. Say plainly when something holds up.
@@ -129,7 +129,7 @@ Save a trace for every reviewer call following `../shared-references/review-trac
 ## Prompt Templates
 
 ### For initial review:
-"I'm going to present a complete ML research project for your critical review. Please act as a senior ML reviewer (NeurIPS/ICML level)..."
+"I'm going to present a research project for your critical review. Please act as [REVIEWER_PERSONA] for [VENUE] (per ../shared-references/math-journal-catalog.md)..."
 
 ### For experiment design:
 "Please design the minimal additional experiment package that gives the highest acceptance lift per GPU week. Our compute: [describe]. Be very specific about configurations."

@@ -39,7 +39,9 @@ Autonomously iterate: review → implement fixes → re-review, until an indepen
 > ⚠️ **Nightmare + Manual incompatibility**: If `REVIEWER_BACKEND = manual` and `REVIEWER_DIFFICULTY = nightmare`, STOP with:
 > "difficulty: nightmare requires direct repository access and is not compatible with --reviewer: manual. Use difficulty: hard, or select a file-reading reviewer."
 
-> 💡 Override: `/auto-review-loop "topic" — compact: true, human checkpoint: true, difficulty: hard`
+> 💡 Override: `/auto-review-loop "topic" — compact: true, human checkpoint: true, difficulty: hard, venue: SIOPT`
+>
+> **Venue-Aware Reviewer Persona:** Resolve `[VENUE]` from inline `— venue:` → `.aris/venue.json` (`confirmed_by_human: true`) → domain inference from the manuscript artifacts. Look up `[REVIEWER_PERSONA]` in [`../shared-references/math-journal-catalog.md`](../shared-references/math-journal-catalog.md) (`analysis_pde_pure`, `optimization_or`, `prob_stoch_finance`, `stat_ml_compmath`, or `ml_conf_ieee`). Do **not** demand GPU/ML benchmarks on pure-math, analysis, PDE, probability, or theory-only optimization runs.
 
 ## Reviewer Calling Convention
 
@@ -424,14 +426,14 @@ mcp__codex__codex:
     - Raw results (verbatim files, not a summary): <path(s)>
     - Changed since last round: <changed-file paths> — read the diff, not my description
 
-    Please act as a senior ML reviewer (NeurIPS/ICML level). Start from the
-    assumption that the work is broken somewhere — your job is to find where.
+    Please act as [REVIEWER_PERSONA] for [VENUE] (see shared-references/math-journal-catalog.md).
+    Start from the assumption that the work is broken somewhere — your job is to find where.
     Be adversarial. Trust nothing the author tells you — verify everything
     yourself.
 
-    1. Score this work 1-10 for a top venue
+    1. Score this work 1-10 for [VENUE] (or target tier)
     2. List remaining critical weaknesses (ranked by severity)
-    3. For each weakness, specify the MINIMUM fix (experiment, analysis, or reframing)
+    3. For each weakness, specify the MINIMUM fix (proof step, counterexample, analysis, experiment, or reframing appropriate to [VENUE])
     4. State clearly: is this READY for submission? Yes/No/Almost
 
     Be brutally honest. If, after genuinely trying to break it, the work holds
@@ -472,8 +474,8 @@ mcp__codex__codex:
     - Raw results: <path(s)>
     - Changed since last round: <changed-file paths> (read the raw diff)
 
-    Please act as a senior ML reviewer (NeurIPS/ICML level).
-    1. Score this work 1-10 for a top venue
+    Please act as [REVIEWER_PERSONA] for [VENUE] (see shared-references/math-journal-catalog.md).
+    1. Score this work 1-10 for [VENUE] (or target tier)
     2. List remaining critical weaknesses (ranked by severity)
     3. For each weakness, specify the MINIMUM fix
     4. State clearly: is this READY for submission? Yes/No/Almost
@@ -494,7 +496,7 @@ above, with the same verification obligations:
 
 ```bash
 codex exec "$(cat <<'PROMPT'
-You are an adversarial senior ML reviewer (NeurIPS/ICML level).
+You are an adversarial [REVIEWER_PERSONA] for [VENUE] (see shared-references/math-journal-catalog.md).
 This is Round N/MAX_ROUNDS of an autonomous review loop.
 
 ## Your Reviewer Memory (persistent across rounds)
@@ -506,11 +508,11 @@ control what you see — explore freely. Your job is to find problems the
 author might hide or downplay.
 
 DO THE FOLLOWING:
-1. Read the experiment code, results files (JSON/CSV), and logs YOURSELF
-2. Verify that reported numbers match what's actually in the output files
-3. Check if evaluation metrics are computed correctly (ground truth, not model output)
-4. Look for cherry-picked results, missing ablations, or suspicious hyperparameter choices
-5. Read NARRATIVE_REPORT.md or review-stage/AUTO_REVIEW.md for the author's claims — then verify each against code
+1. Read the primary artifacts yourself — for ML/empirical runs: experiment code, results (JSON/CSV), and logs; for pure-theory / math-journal runs: theorem statements, proofs, lemma dependency maps, and any symbolic/numeric/Lean verification scripts (do NOT demand GPU training logs when the venue expects pure proofs)
+2. Verify that reported claims, theorems, and numbers match what the proofs or raw output files actually establish
+3. Check correctness of evaluation metrics (empirical) or quantifiers, measurability/integrability/regularity hypotheses, and limit interchanges (theory)
+4. Look for cherry-picked results, missing ablations, suspicious hyperparameters (empirical) or unproved lemmas, hidden assumptions, and missing boundary/counterexample checks (theory)
+5. Read NARRATIVE_REPORT.md or review-stage/AUTO_REVIEW.md for the author's claims — then verify each against code/proofs
 
 OUTPUT FORMAT:
 - Score: X/10

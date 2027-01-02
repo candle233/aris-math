@@ -24,9 +24,9 @@ Draft a LaTeX paper based on: **$ARGUMENTS**
 ## Constants
 
 - **REVIEWER_MODEL = `gpt-6-astra`** — Model used via Codex MCP for section review. For `backend=codex`, use an OpenAI model.
-- **TARGET_VENUE = `ICLR`** — Default venue. Supported: `ICLR`, `NeurIPS`, `ICML`, `CVPR` (also ICCV/ECCV), `ACL` (also EMNLP/NAACL), `AAAI`, `ACM` (ACM MM, SIGIR, KDD, CHI, etc.), `IEEE_JOURNAL` (IEEE Transactions / Letters, e.g., T-PAMI, JSAC, TWC, TCOM, TSP, TIP), `IEEE_CONF` (IEEE conferences, e.g., ICC, GLOBECOM, INFOCOM, ICASSP). Determines style file and formatting.
-- **ANONYMOUS = true** — If true, use anonymous author block. Set `false` for camera-ready. Note: most IEEE venues do NOT use anonymous submission — set `false` for IEEE.
-- **MAX_PAGES = 9** — Main body page limit. For ML conferences: counts from first page to end of Conclusion section, references and appendix NOT counted. **For IEEE venues: references ARE counted toward the page limit.** Typical limits: IEEE journal = no strict limit (but 12-14 pages typical for Transactions, 4-5 for Letters), IEEE conference = 5-8 pages including references.
+- **TARGET_VENUE = `ICLR`** — Default venue. Supports ML/IEEE venues (`ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF`), 8 math publisher-family generics (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `INFORMS_JOURNAL`, `JMLR`, `TMLR`), and 33 named math/theory journal shorthands per [`../shared-references/math-journal-catalog.md`](../shared-references/math-journal-catalog.md). If omitted inline, check `.aris/venue.json` (`confirmed_by_human: true`). Determines template file, blinding, bibliography style, and formatting.
+- **ANONYMOUS = true** — Driven by target venue blinding policy in `math-journal-catalog.md`: `true` for double-blind venues (ML conferences, `OR`, `TMLR`); `false` for single-blind math journals (most AMS, SIAM, Springer, Elsevier, IMS, `MOR`, `JMLR`) and IEEE venues. Always set `false` for camera-ready.
+- **MAX_PAGES = 9** — Main body page limit. For ML conferences: counts from first page to end of Conclusion section (references/appendix excluded). **For IEEE venues: references ARE counted** (Transactions ~12-14 pp., Letters ~4-5 pp., conferences ~5-8 pp.). **For math/theory journals**: flexible (~18–35+ pp., see `math-journal-catalog.md`; `OR` ~32 pp. double-spaced guideline incl. refs).
 - **DBLP_BIBTEX = true** — Fetch real BibTeX from DBLP/CrossRef instead of LLM-generated entries. Eliminates hallucinated citations. Zero install required. Set `false` to use legacy behavior (LLM search + `[VERIFY]` markers).
 
 ## Inputs
@@ -154,6 +154,30 @@ The skill includes conference templates in `templates/`. Select based on TARGET_
 % Author block uses \IEEEauthorblockN / \IEEEauthorblockA
 ```
 
+**AMS / General Math (`AMS_MATH`: `ANNALS`, `JAMS`, `TAMS`, `MCOM`, `CPAM`, `OMS`, `MATHFIN`):**
+Template: `templates/ams_math.tex` (native `amsart` in TeX Live; single-blind; MSC 2020 + keywords; `\bibliographystyle{amsplain}`).
+
+**SIAM Journals (`SIAM_JOURNAL`: `SIOPT`, `SIFIN`, `SIMODS`, `SINUM`, `SIMA`, `SICON`):**
+Template: `templates/siam_journal.tex` (`siamart220329`; single-blind; **do NOT load `amsthm` or redefine core theorem environments**; use `\newsiamthm`/`\newsiamremark`; `\bibliographystyle{siamplain}`). Use `ams_math.tex` as local drafting fallback if `siamart220329.cls` is absent.
+
+**Springer Nature Math (`SPRINGER_MATH`: `MATHPROG`, `JOTA`, `COAP`, `PTRF`, `FINSTOCH`, `FOCM`, `NUMMATH`, `ARMA`, `CVPDE`, `INVENT`):**
+Template: `templates/springer_math.tex` (`sn-jnl` with `sn-mathphys-num` / `sn-basic`; single-blind default; include Funding + Statements and Declarations). Draft locally with `ams_math.tex` if `sn-jnl.cls` is absent.
+
+**Elsevier Math (`ELSEVIER_MATH`: `SPA`, `JFA`, etc.):**
+Template: `templates/elsevier_math.tex` (native `elsarticle` in TeX Live; loads `natbib` — do NOT load `cite`; `\bibliographystyle{elsarticle-num}` or `elsarticle-harv`; MSC 2020 inside `keyword`).
+
+**IMS Journals (`IMS_JOURNAL`: `AOP`, `AAP`, `AOS`, `BERNOULLI`):**
+Template: `templates/ims_journal.tex` (`imsart` with `[aop|aap|aos|bj]`; verify blinding on EJMS; `\bibliographystyle{imsart-number}` or `imsart-nameyear`). Draft locally with `ams_math.tex` if `imsart.cls` is absent.
+
+**INFORMS Journals (`INFORMS_JOURNAL`: `MOR` single-blind, `OR` double-blind):**
+Template: `templates/informs_journal.tex` (`informs3`/`informs4`; use `[moor,nonblindrev]` for `MOR` and `[opre,blindrev]` for double-blind `OR`; include `\KEYWORDS`, `\MSCCLASS`, `\ORMSCLASS`; `\bibliographystyle{informs2014}`). Draft locally with `article` fallback if `informs3.cls` is absent.
+
+**JMLR (`JMLR`):**
+Template: `templates/jmlr.tex` (`article` + `jmlr2e`; single-blind; **do NOT load `amsthm` alongside `jmlr2e`**; flexible length).
+
+**TMLR (`TMLR`):**
+Template: `templates/tmlr.tex` (`article` + `tmlr`; **double-blind** on OpenReview — omit `[preprint]`/`[accepted]` at submission; `\bibliographystyle{tmlr}`).
+
 ### Project Structure
 
 Generate this file structure:
@@ -223,7 +247,7 @@ Process sections in order. For each section:
 2. **Read NARRATIVE_REPORT.md** — extract relevant content, findings, and quantitative results
 3. **Draft content** — write complete LaTeX (no fabricated placeholders). **Exception:** if `GAP_REPORT.md` exists and the section has slots with `status: missing`, emit `<!-- DATA_NEEDED: <Slot ID> — <description> -->` at those points instead of inventing data — see the DATA_NEEDED markers subsection above.
 4. **Insert figures/tables** — use snippets from `figures/latex_includes.tex`
-5. **Add citations** — for ML conferences (ICLR/NeurIPS/ICML/CVPR/ACL/AAAI): use `\citep{}` / `\citet{}` (natbib). **For IEEE venues**: use `\cite{}` (numeric style via `cite` package). Never mix natbib and cite commands.
+5. **Add citations** — for ML conferences, `INFORMS_JOURNAL`, `JMLR`, `TMLR`, and `elsarticle-harv`: use `\citep{}` / `\citet{}` (`natbib`). **For IEEE venues**: use `\cite{}` (numeric via `cite`). **For AMS/SIAM/Springer/IMS numeric math styles**: use `\cite{}` (never mix `natbib` macros unless `natbib` is loaded).
 
 Before drafting the front matter, re-read the one-sentence contribution from `PAPER_PLAN.md`. The Abstract and Introduction should make that takeaway obvious before the reader reaches the full method.
 

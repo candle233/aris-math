@@ -294,7 +294,7 @@ mcp__codex__codex:
     Read BOTH the LaTeX source (for content/logic) AND the compiled PDF (for visual presentation).
 
     ## Review Instructions
-    Please act as a senior ML reviewer ([VENUE] level). Provide:
+    Please act as [REVIEWER_PERSONA] for [VENUE] (resolve from inline `— venue:`, `.aris/venue.json`, or manuscript domain via `shared-references/math-journal-catalog.md`; default to ML conference reviewer only for ML/CS papers). Provide:
     1. **Overall Score** (1-10, where 6 = weak accept, 7 = accept)
     2. **Summary** (2-3 sentences)
     3. **Strengths** (bullet list, ranked)
@@ -464,7 +464,7 @@ mcp__codex__codex:
     Read BOTH the LaTeX source (for content/logic) AND the compiled PDF (for visual presentation).
 
     ## Review Instructions
-    Please act as a senior ML reviewer ([VENUE] level). Provide:
+    Please act as [REVIEWER_PERSONA] for [VENUE] (resolve from inline `— venue:`, `.aris/venue.json`, or manuscript domain via `shared-references/math-journal-catalog.md`; default to ML conference reviewer only for ML/CS papers). Provide:
     1. **Overall Score** (1-10, where 6 = weak accept, 7 = accept)
     2. **Summary** (2-3 sentences)
     3. **Strengths** (bullet list, ranked)
@@ -554,7 +554,7 @@ cd paper && latexmk -pdf -file-line-error -interaction=nonstopmode -halt-on-erro
 ```bash
 # 1. Page count vs venue limit
 PAGES=$(pdfinfo paper/main.pdf | grep Pages | awk '{print $2}')
-echo "Pages: $PAGES (limit: 9 main body for ICLR/NeurIPS)"
+echo "Pages: $PAGES (check against [VENUE] norm in shared-references/math-journal-catalog.md — flexible for most math journals; 9 pp. main body for ICLR/NeurIPS, 8 pp. for ICML, ~32 pp. incl. refs for OR)"
 
 # 2. Duplicate labels: HARD BLOCK
 DUP_LABELS=$(grep -Rho "\\\\label{[^}]*}" paper/main.tex paper/sections 2>/dev/null | sort | uniq -d || true)

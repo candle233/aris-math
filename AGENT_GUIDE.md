@@ -27,7 +27,7 @@ acceptance requires actual identities, completed scope, and the applicable gate.
 The two partial overlays are frozen; [migration](skills/skills-codex/README.md#migrate-frozen-partial-overlays)
 preserves existing links and customizations.
 
-**Full catalog**: [`docs/SKILLS_CATALOG.md`](docs/SKILLS_CATALOG.md) — **47 skills**, grouped by role. Installers support `--profile core` (**33** core research skills) or `all` (**47**). Six low-frequency or privileged skills (`meta-apply`, `citation-crosscheck`, `proof-orchestrator`, `research-implement-feature`, `auto-review-loop-llm`, `wiki-enrich`) are **explicit-only** (`disable-model-invocation: true` / `allow_implicit_invocation: false`) and must be invoked by name. Deep guides: [`SETUP_GUIDE.md`](SETUP_GUIDE.md) · [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) · [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
+**Full catalog**: [`docs/SKILLS_CATALOG.md`](docs/SKILLS_CATALOG.md) — **48 skills**, grouped by role. Installers support `--profile core` (**34** core research skills) or `all` (**48**). Six low-frequency or privileged skills (`meta-apply`, `citation-crosscheck`, `proof-orchestrator`, `research-implement-feature`, `auto-review-loop-llm`, `wiki-enrich`) are **explicit-only** (`disable-model-invocation: true` / `allow_implicit_invocation: false`) and must be invoked by name. Deep guides: [`SETUP_GUIDE.md`](SETUP_GUIDE.md) · [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) · [`docs/CUSTOMIZATION.md`](docs/CUSTOMIZATION.md).
 
 Choose one theory entry by the requested deliverable. Honor an explicit skill request.
 
@@ -124,7 +124,7 @@ Controls whether mandatory audits gate the final report. `lite` / `balanced` def
 — human checkpoint: true | false             # pause for approval (default: false)
 — AUTO_PROCEED: true | false                 # auto-continue at gates (default: true)
 — difficulty: medium | hard | nightmare      # reviewer adversarial level
-— venue: ICLR | NeurIPS | ICML | ...         # target venue (no silent default; /research-pipeline binds it at the paper stage)
+— venue: ICLR | NeurIPS | SIOPT | ...         # target venue (ML/IEEE, 8 math publisher generics, 33 named math journals — see skills/shared-references/math-journal-catalog.md; run /venue-match for tiered recs; /research-pipeline never guesses)
 — sources: web, zotero, deepxiv, exa, ...    # literature sources
 — gpu: local | remote | vast | modal         # GPU backend
 — reviewer: codex | antigravity | grok | claude-code | oracle-pro | manual | auto # reviewer routing; auto is native only for Copilot /auto-review-loop
@@ -229,6 +229,8 @@ Skills communicate through plain-text files in known locations:
 | `GAP_REPORT.md` | `/paper-plan` (when `--- style-ref:` set) | `/paper-write` (emits `<!-- DATA_NEEDED: ... -->` HTML comments for missing slots) |
 | `<artifact>.review.json` | `/render-html` review gate | manual triage |
 | `.aris/edit_whitelist.yaml` | human / `/resubmit-pipeline` | `/auto-paper-improvement-loop --edit-whitelist` |
+| `.aris/venue.json` | human (via `/venue-match` `--confirmed-by-human`) | `/research-pipeline`, `/paper-writing`, `/paper-plan`, `/paper-write`, `/paper-compile`, review skills |
+| `VENUE_RECOMMENDATION.{md,json}` | `/venue-match` | human selection / Stage 5 handoff |
 | `research-wiki/` | `/research-wiki` | `/idea-creator`, `/research-lit`, `/result-to-claim` |
 | `.aris/meta/events.jsonl` | hooks (passive logging) | `/meta-optimize` |
 | `.aris/traces/<skill>/<date>_run<NN>/` | reviewer-class skills | audit / forensic replay |

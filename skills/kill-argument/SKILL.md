@@ -106,7 +106,10 @@ mcp__codex__codex:
   sandbox: read-only
   cwd: <paper directory>
   prompt: |
-    You are simulating a hostile NeurIPS / ICLR / ICML reviewer for a paper.
+    You are simulating a hostile senior referee / Associate Editor for [VENUE]
+    (resolve from inline `— venue:`, `.aris/venue.json`, or manuscript domain via
+    `shared-references/math-journal-catalog.md`; select domain-appropriate rejection
+    axes alongside the 6 theory axes below).
     This is a kill-argument adversarial check — your task is NOT to give a
     balanced review but to construct the **single strongest argument for
     rejecting this paper**.
@@ -123,7 +126,7 @@ mcp__codex__codex:
     ## Your task
     Construct the single best argument to reject this paper in approximately
     200 words. Your goal is to write the worst-case rejection memo a senior
-    NeurIPS area chair would produce after reading the paper.
+    referee or Associate Editor / area chair for [VENUE] would produce after reading the paper.
 
     Focus on these axes (pick the most damaging combination, do not list all):
     1. Theorem validity: are central theorems actually proved as stated?
@@ -208,8 +211,8 @@ mcp__codex__codex:
   sandbox: read-only
   cwd: <paper directory>
   prompt: |
-    You are an independent area-chair adjudicator examining whether the
-    current paper text answers a hostile reviewer's rejection memo.
+    You are an independent Associate Editor / area-chair adjudicator for [VENUE]
+    examining whether the current paper text answers a hostile referee's rejection memo.
     You are NOT the paper's defender — your job is to read the attack
     point-by-point and rule, from the current source files alone,
     whether each point stands or falls. Fresh, zero-context adjudication;
@@ -254,8 +257,8 @@ mcp__codex__codex:
     - still_unresolved: Z
 
     ## Net assessment
-    <one short paragraph: would this paper survive a senior area-chair read
-    of the attack memo, given only what is in the current source? Be honest —
+    <one short paragraph: would this paper survive a senior Editor / Associate Editor / area-chair read
+    of the attack memo for [VENUE], given only what is in the current source? Be honest —
     if Y or Z > 0 and they hit the headline, say so.>
 
     ## Top action items (in priority order, max 3)

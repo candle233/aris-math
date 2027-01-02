@@ -48,4 +48,5 @@ resubmit-pipeline	core	implicit
 result-to-claim	core	implicit
 run-experiment	core	implicit
 slides-polish	optional	implicit
+venue-match	core	implicit
 wiki-enrich	core	explicit-only

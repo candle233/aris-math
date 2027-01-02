@@ -31,7 +31,7 @@ Skills 就是普通的 Markdown 文件，fork 后随意改：
 | `code review` | `true` | GPT-6-Astra xhigh 部署前审查实验代码。设 `false` 跳过 |
 | `wandb` | `false` | 自动给实验脚本加 W&B 日志。设 `true` + 在 CLAUDE.md 配 `wandb_project`。`/monitor-experiment` 从 W&B 拉训练曲线 |
 | `illustration` | `gemini` | 工作流 3 插图模式：`gemini`（默认，需 `GEMINI_API_KEY`，[获取](https://aistudio.google.com/apikey)）、`html`（离线 HTML/CSS+SVG → 矢量 PDF，经 `figure-spec`）、`codex-image2`、`mermaid`（免费）、`false`（跳过） |
-| `venue` | `ICLR` | 目标会议：`ICLR`、`NeurIPS`、`ICML`、`CVPR`、`ACL`、`AAAI`、`ACM`、`IEEE_JOURNAL`、`IEEE_CONF`。决定 LaTeX 样式和页数限制 |
+| `venue` | `ICLR` | 目标会议/期刊：ML/IEEE（`ICLR`、`NeurIPS`、`ICML`、`CVPR`、`ACL`、`AAAI`、`ACM`、`IEEE_JOURNAL`、`IEEE_CONF`）、8 类数学出版商通用代码（`AMS_MATH`、`SIAM_JOURNAL`、`SPRINGER_MATH`、`ELSEVIER_MATH`、`IMS_JOURNAL`、`INFORMS_JOURNAL`、`JMLR`、`TMLR`）及 33 本具名数学/理论期刊（如 `MATHPROG`、`SIOPT`、`MOR`、`OR`、`AOP`、`AAP`、`SPA`、`FINSTOCH`、`SIFIN`、`AOS`、`FOCM`、`SIMA`、`CPAM`、`JFA`、`ARMA`、`ANNALS`、`INVENT`、`JAMS`）。详见 [`math-journal-catalog.md`](../skills/shared-references/math-journal-catalog.md)，或用 `/venue-match` 按内容推荐并经人工确认写入 `.aris/venue.json` |
 | `base repo` | `false` | GitHub 仓库 URL，克隆作为实验基础代码（如 `— base repo: https://github.com/org/project`）。没有代码？基于开源项目开发 |
 | `gpu` | `local` | GPU 目标：`local`（默认）、`remote`（SSH 服务器）或 `vast`（从 [Vast.ai](https://vast.ai) 按需租用） |
 | `compact` | `false` | 生成精简摘要文件（`IDEA_CANDIDATES.md`、`findings.md`、`EXPERIMENT_LOG.md`），适合短 context 模型和 session 恢复 |
@@ -176,7 +176,7 @@ Skills 就是普通的 Markdown 文件，fork 后随意改：
 | 常量 | 默认值 | 说明 |
 |------|--------|------|
 | `DBLP_BIBTEX` | true | 从 DBLP/CrossRef 拉取真实 BibTeX，替代 LLM 生成的条目 |
-| `TARGET_VENUE` | `ICLR` | 目标会议/期刊格式：`ICLR`、`NeurIPS`、`ICML`、`CVPR`、`ACL`、`AAAI`、`ACM`、`IEEE_JOURNAL`、`IEEE_CONF` |
+| `TARGET_VENUE` | `ICLR` | 目标会议/期刊格式：ML/IEEE、8 类数学出版商通用模板（`AMS_MATH`、`SIAM_JOURNAL`、`SPRINGER_MATH`、`ELSEVIER_MATH`、`IMS_JOURNAL`、`INFORMS_JOURNAL`、`JMLR`、`TMLR`）及 33 本具名数学/理论期刊（见 `skills/shared-references/math-journal-catalog.md`；可用 `/venue-match` 推荐） |
 | `ANONYMOUS` | true | 匿名审稿模式。注意：大多数 IEEE 期刊/会议不匿名，IEEE 时设为 `false` |
 | `MAX_PAGES` | 9 | 页数上限。ML 会议：正文不含参考文献。IEEE：总页数含参考文献 |
 | `ILLUSTRATION` | `gemini` | 插图模式：`gemini`（默认，需 API key）、`html`（离线 HTML/CSS+SVG → 矢量 PDF）、`codex-image2`、`mermaid`（免费）、`false`（跳过） |

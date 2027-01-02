@@ -54,7 +54,7 @@ Workflow 4:   rebuttal (post-submission external reviews)
 - **REVIEWER_MODEL = `gpt-6-astra`** — Default model for the Codex backend. Used for internal stress-testing. Manual backend uses a model the user chooses — it must be a recognized model from a different family (OpenAI, Anthropic, Google, DeepSeek, Moonshot/Kimi, Qwen).
 - **REVIEWER_BACKEND = `codex`** — Default: Codex MCP (xhigh). Override with `— reviewer: oracle-pro` for Oracle MCP, or `— reviewer: manual` for Manual Review MCP. If manual-review MCP is unavailable, stop and print the install command; do not fall back to Codex. See `shared-references/reviewer-routing.md`.
 - **MAX_INTERNAL_DRAFT_ROUNDS = 2** — draft → lint → revise.
-- **VENUE_MODE = `single_document`** — `single_document` for one shared author response, or `per_reviewer_thread` when each reviewer thread renders independently. Confirm the venue/interface before drafting if unclear. Affects Phase 4/7 output shape.
+- **VENUE_MODE = `single_document`** — `single_document` (one shared author response), `per_reviewer_thread` (independent reviewer threads, e.g., OpenReview), or `journal_revision` (refereed math/theory journal R&R: point-by-point Referee Response Letter + change-tracking summary paired with a revised PDF, no artificial character cap). Confirm the venue/interface before drafting if unclear. Affects Phase 4/7 output shape.
 - **STRESS_TEST_ROUNDS_BASE = 1** — One external reviewer critique round on the full response set. Add focused rounds for `reviewer_priority: pivotal` responses, terminating when the reviewer returns no new substantive issues. Hard cap at 5.
 - **MAX_FOLLOWUP_ROUNDS = 3** — per reviewer thread.
 - **AUTO_EXPERIMENT = false** — When `true`, automatically invoke `/experiment-bridge` to run supplementary experiments when the strategy plan identifies reviewer concerns that require new empirical evidence. When `false` (default), pause and present the evidence gap to the user for manual handling.
@@ -186,6 +186,7 @@ If the strategy plan identifies issues that require new empirical evidence (tagg
 Create the draft artifact(s) per `VENUE_MODE`:
 - `single_document` mode → one `rebuttal/REBUTTAL_DRAFT_v1.md`
 - `per_reviewer_thread` mode → one `rebuttal/Reviewer_<ID>_response.md` per reviewer (no top-level `REBUTTAL_DRAFT_v1.md`)
+- `journal_revision` mode → `rebuttal/RESPONSE_LETTER.md` (point-by-point Referee Response Letter for the Editor/Associate Editor and referees) + `rebuttal/CHANGES_SUMMARY.md` (section/theorem/page changelog tied to the revised PDF)
 
 **Structure depends on `VENUE_MODE`:**
 
@@ -199,6 +200,11 @@ Create the draft artifact(s) per `VENUE_MODE`:
   2. Numbered W#/Q# responses (answer → evidence → implication)
   3. Optional shared experimental-setup paragraph (see "Reusable setup block" below)
   - Each file must be readable standalone. No "see Reviewer X's response" references. No global opener.
+
+- `journal_revision` — refereed math/theory journal major/minor revision:
+  1. Cover letter to the Editor / Associate Editor summarizing key revisions (new/strengthened lemmas, corrected hypotheses, added counterexamples/numerics, structural reorganizations)
+  2. Point-by-point responses grouped by Referee 1, Referee 2, … (quote comment verbatim → direct answer → exact theorem/lemma/page/line change in the revised PDF)
+  3. No artificial character cap; all 3 safety gates (Provenance, Commitment, Coverage) remain strictly enforced.
 
 Default reply pattern per issue:
 - Sentence 1: direct answer
@@ -329,13 +335,19 @@ mcp__codex__codex:
 2. **`rebuttal/SETUP_METRICS_BLOCK.md`** — optional canonical setup/metrics text when reused across reviewer files
 3. **`rebuttal/SUPPLEMENTARY_FIG_PDF/`** (optional) — when the venue does not allow PDF revision but allows anonymous figure links, generate a venue-compliant supplementary PDF. Do not hard-code an anonymous-hosting platform or typesetting style; choose what the target venue accepts.
 
-**Both modes:**
+**`journal_revision` mode** — produce revision-package deliverables:
+
+1. **`rebuttal/RESPONSE_LETTER.md`** (and optional PDF export via LaTeX/Pandoc) — polite, exhaustive point-by-point Referee Response Letter covering Editor + every Referee comment, referencing exact theorem/lemma/equation/page locations in the revised manuscript
+2. **`rebuttal/CHANGES_SUMMARY.md`** — concise change-tracking ledger listing every edited theorem, assumption, proof step, figure, table, and citation (pairs with a marked-up diff PDF / `latexdiff` when requested by the journal)
+
+**All modes:**
 
 4. Update `rebuttal/REBUTTAL_STATE.md`
 5. Refresh `rebuttal/REVISION_PLAN.md` so the overall checklist matches the final draft (add items, mark `already_done` as checked, carry forward any `pending` items)
 6. Present to user:
    - For `single_document`: `PASTE_READY.txt` character count vs venue limit; `REBUTTAL_DRAFT_rich.md` for review
    - For `per_reviewer_thread`: list of per-reviewer files with word counts; `SETUP_METRICS_BLOCK.md` if used; supplementary PDF if generated
+   - For `journal_revision`: `RESPONSE_LETTER.md` + `CHANGES_SUMMARY.md` paths, plus verification that every referee comment is covered alongside the revised manuscript
    - `REVISION_PLAN.md` checklist — counts of pending / approved / deferred
    - Remaining risks + lines needing manual approval
 

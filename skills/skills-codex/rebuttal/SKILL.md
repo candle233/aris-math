@@ -53,6 +53,7 @@ Workflow 4:   rebuttal (post-submission external reviews)
 - **RESPONSE_MODE = `TEXT_ONLY`** — v1 default.
 - **REVIEWER_MODEL = `gpt-6-astra`** — Used via Codex MCP for internal stress-testing.
 - **REVIEWER_BACKEND = `codex`** — Default: Codex xhigh stress tester. Use `--reviewer: oracle-pro` only when explicitly requested; if Oracle is unavailable, warn and fall back to Codex xhigh. See `../shared-references/reviewer-routing.md`.
+- **VENUE_MODE = `single_document`** — `single_document` (one shared author response), `per_reviewer_thread` (independent reviewer threads, e.g., OpenReview), or `journal_revision` (refereed math/theory journal R&R: point-by-point Referee Response Letter + change-tracking summary paired with a revised PDF, no artificial character cap). Confirm the venue/interface before drafting if unclear.
 - **MAX_INTERNAL_DRAFT_ROUNDS = 2** — draft → lint → revise.
 - **MAX_STRESS_TEST_ROUNDS = 1** — One Codex MCP critique round.
 - **MAX_FOLLOWUP_ROUNDS = 3** — per reviewer thread.
@@ -150,9 +151,9 @@ If the strategy plan identifies issues that require new empirical evidence (tagg
 
 ### Phase 4: Draft Initial Rebuttal
 
-Create `rebuttal/REBUTTAL_DRAFT_v1.md`.
+For `journal_revision` mode (refereed math/theory journal major/minor revision), create `rebuttal/RESPONSE_LETTER.md` (cover letter to Editor/AE + verbatim-quoted point-by-point Referee responses referencing exact theorem/lemma/equation/page edits) and `rebuttal/CHANGES_SUMMARY.md` (change-tracking ledger paired with the revised PDF, no artificial character cap; all 3 safety gates still enforced). Otherwise create `rebuttal/REBUTTAL_DRAFT_v1.md` (or per-reviewer files in `per_reviewer_thread` mode).
 
-Structure:
+Structure (`single_document`):
 1. **Short opener** — thank reviewers + 2-4 global resolutions
 2. **Per-reviewer numbered responses** — answer → evidence → implication
 3. **Short closing** — resolved / remaining / acceptance case
@@ -262,8 +263,9 @@ Produce **two outputs** for different purposes:
    - Author can read this to understand the full reasoning, then manually decide what to keep/cut/rewrite
    - Useful for follow-up rounds — the extra material is pre-written
 
-3. Update `rebuttal/REBUTTAL_STATE.md`
-4. Refresh `rebuttal/REVISION_PLAN.md` so the overall checklist matches the final draft (add items, mark `already_done` as checked, carry forward any `pending` items)
+3. **`journal_revision` mode** — deliver `rebuttal/RESPONSE_LETTER.md` + `rebuttal/CHANGES_SUMMARY.md` alongside the revised PDF (all referee comments covered).
+4. Update `rebuttal/REBUTTAL_STATE.md`
+5. Refresh `rebuttal/REVISION_PLAN.md` so the overall checklist matches the final draft (add items, mark `already_done` as checked, carry forward any `pending` items)
 5. Present to user:
    - `PASTE_READY.txt` character count vs venue limit
    - `REBUTTAL_DRAFT_rich.md` for review and manual editing

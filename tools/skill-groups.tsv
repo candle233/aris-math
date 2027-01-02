@@ -75,6 +75,7 @@ skill	paper-slides	paper-visuals	-	会议幻灯(beamer→PDF+PPTX)
 skill	paper-talk	paper-visuals	paper-slides,slides-polish	演讲稿+幻灯一体
 skill	slides-polish	paper-visuals	-	幻灯片打磨
 skill	rebuttal	submission	render-html	W4:审稿意见解析与安全回复
+skill	venue-match	submission	-	按研究内容与同类文献发表分布推荐梯度目标期刊（冲刺/匹配/保底），确认后绑定模板与审稿视角
 skill	resubmit-pipeline	submission	auto-paper-improvement-loop,proof-checker,paper-claim-audit,citation-audit,kill-argument,paper-compile,integrity-forensics	被拒后重投全流程
 skill	meta-optimize	meta-utils	-	skill 语料自优化提案
 skill	meta-apply	meta-utils	meta-optimize	落地已批准的语料补丁

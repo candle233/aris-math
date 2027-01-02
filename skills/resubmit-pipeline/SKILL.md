@@ -58,7 +58,7 @@ Existing skills cover adjacent territory but none of this exact composition: `/r
 Three mandatory inputs:
 
 1. **`paper-base-dir`** — the polished paper at venue A's format. Must contain `main.tex` (or equivalent entry), `sec/` or `sections/`, `references.bib` (or equivalent), and a compiled `main.pdf` (used for visual review).
-2. **`— target-venue: <name>`** — one of: `iclr`, `icml`, `neurips`, `aaai`, `ijcai`, `colm`, `tmlr`, `uai`, or `other`. The skill expects venue style files at `<paper-base-dir>/templates/<venue>.{sty,tex,bst}` or in a recognized template directory. If `other`, the user passes `— target-style-dir: <path>`.
+2. **`— target-venue: <name>`** — ML venues (`iclr`, `icml`, `neurips`, `aaai`, `ijcai`, `colm`, `tmlr`, `uai`), math publisher generics (`ams_math`, `siam_journal`, `springer_math`, `elsevier_math`, `ims_journal`, `informs_journal`, `jmlr`), any named math journal code from [`../shared-references/math-journal-catalog.md`](../shared-references/math-journal-catalog.md) (e.g., `mathprog`, `siopt`, `mor`, `or`, `finstoch`, `sifin`, `aop`, `aap`, `spa`, `aos`, `sima`, `cpam`, `jfa`, `arma`), or `other`. Expects template files at `<paper-base-dir>/templates/<venue>.{sty,tex,bst}` or `skills/paper-write/templates/`. If `other`, pass `— target-style-dir: <path>`.
 3. **`— review-corpus: <path>`** — directory containing prior venue's reviewer reports as `.txt` or `.md` files (one per reviewer, ideally). If `--review-corpus` is omitted, the skill emits `BLOCKED` with `reason_code: missing_review_corpus` because the whole point of resubmit is absorbing those concerns.
 
 Optional:
@@ -67,7 +67,7 @@ Optional:
 - **`— rounds: <int>`** — override default 2.
 - **`— assurance: draft`** — relax MANDATORY gates (default `submission`).
 - **`— effort: balanced`** — relax `max` if time is critical.
-- **`— skip-anonymity-scan`** — skip Phase 0.5 anonymity check (only valid for non-double-blind venues like TMLR; else WARN).
+- **`— skip-anonymity-scan`** — skip Phase 0.5 anonymity check (only valid for confirmed **single-blind** venues such as most math journals — AMS, SIAM, Springer, Elsevier, IMS, `MOR`, `JMLR` — per `math-journal-catalog.md`; **never** skip for double-blind venues including `TMLR`, `OR`, and ML conferences).
 - **`— overleaf-target: <project-id>`** — the Overleaf project ID for Phase 4 push (per `/overleaf-sync setup`).
 
 ## Pipeline
@@ -121,12 +121,12 @@ Page count vs venue limit (measure first; do not assume):
 ```bash
 PAGES=$(pdfinfo main.pdf | awk '/^Pages:/ {print $2}')
 LIMIT=$(grep -oE "page_limit: [0-9]+" "$NEW_VENUE_DIR/templates/$TARGET_VENUE.tex" | awk '{print $2}')
-echo "Pages: $PAGES, Limit: $LIMIT, Delta: $((PAGES - LIMIT))"
+echo "Pages: $PAGES, Limit: ${LIMIT:-flexible}, Delta: $([ -n "$LIMIT" ] && echo $((PAGES - LIMIT)) || echo N/A)"
 ```
 
-If `PAGES > LIMIT`, queue Phase 2 to honor a page-shrink heuristic (see "Page-Shrink Heuristic" below).
+Skip the page-shrink heuristic when the target venue has flexible length (`page_limit_hard: null` in `skills/venue-match/references/journals.json`, true for most math journals). If a hard limit exists and `PAGES > LIMIT`, queue Phase 2 to honor the page-shrink heuristic below.
 
-**Anonymity scan** (skip only if `— skip-anonymity-scan` is passed AND target venue is non-double-blind):
+**Anonymity scan** (check `blinding` in `../shared-references/math-journal-catalog.md`; skip ONLY when the target venue is confirmed `single-blind` — keep strictly blocking for double-blind journals such as `OR`, `TMLR`, and ML conferences):
 
 The scan covers **5 layers** (the proposal's 1-layer scan was incomplete):
 

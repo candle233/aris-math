@@ -155,7 +155,7 @@ def test_pruning_cli_and_meta_optimize_mirror_wiring() -> None:
     )
     assert proc.returncode == 0, proc.stderr
     data = json.loads(proc.stdout)
-    assert data["skills_scanned"] == 47
+    assert data["skills_scanned"] == 48
     assert data["unused_check_status"] == "insufficient_sessions"
     assert data["family_overlap_candidates"]
     fams = {item["family"]: item for item in data["family_overlap_candidates"]}
@@ -179,6 +179,6 @@ def test_codex_sync_audit_helper() -> None:
 
     report = audit_codex_sync()
     assert report["ok"] is True
-    assert report["main_skills_count"] == 47
-    assert report["codex_skills_count"] == 47
+    assert report["main_skills_count"] == 48
+    assert report["codex_skills_count"] == 48
     assert report["forbidden_token_violations"] == []

@@ -22,8 +22,8 @@ Generate a structured, section-by-section paper outline from: **$ARGUMENTS**
 ## Constants
 
 - **REVIEWER_MODEL = `gpt-6-astra`** — Model used via a secondary Codex agent for outline review. For `backend=codex`, use an OpenAI model.
-- **TARGET_VENUE = `ICLR`** — Default venue. User can override (e.g., `/paper-plan "topic" — venue: NeurIPS`). Supported: `ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL` (IEEE Transactions / Letters), `IEEE_CONF` (IEEE conferences).
-- **MAX_PAGES** — Page limit. For ML conferences: main body to Conclusion end (excluding references, appendix). ICLR=9, NeurIPS=9, ICML=8, AAAI=7 technical-content pages plus references unless the current AAAI CFP says otherwise. **For IEEE venues: references ARE included in page count.** IEEE journal Transactions ≈ 12-14 pages total, Letters ≈ 4-5 pages total; IEEE conference ≈ 5-8 pages total (including references).
+- **TARGET_VENUE = `ICLR`** — Default venue. User can override (e.g., `$paper-plan "topic" — venue: SIOPT`). Supports ML/IEEE venues (`ICLR`, `NeurIPS`, `ICML`, `CVPR`, `ACL`, `AAAI`, `ACM`, `IEEE_JOURNAL`, `IEEE_CONF`), 8 math publisher-family generics (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `INFORMS_JOURNAL`, `JMLR`, `TMLR`), and named math/theory journal shorthands per [`../shared-references/math-journal-catalog.md`](../shared-references/math-journal-catalog.md). If omitted inline, check `.aris/venue.json` (`confirmed_by_human: true`).
+- **MAX_PAGES** — Page limit. For ML conferences: main body to Conclusion end (excluding references, appendix): ICLR=9, NeurIPS=9, ICML=8, AAAI=7 technical-content pages plus references unless CFP says otherwise. **For IEEE venues: references ARE included** (Transactions ≈ 12-14 pp., Letters ≈ 4-5 pp., conferences ≈ 5-8 pp.). **For math/theory journals**: flexible (~18–35+ pp., do NOT truncate proofs to fit a 9-page cutoff; *Operations Research* `OR` has a ~32 pp. double-spaced guideline including references). See `../shared-references/venue-checklists.md`.
 
 ## Inputs
 
@@ -106,6 +106,18 @@ Theory papers should:
 - Include **proof sketch** locations (not just theorem statements)
 - Plan a **comparison table** of prior theoretical bounds vs. this paper's bounds
 - Identify which proofs go in appendix vs. main body
+
+**Pure Theory / Math Journal paper** (`AMS_MATH`, `SIAM_JOURNAL`, `SPRINGER_MATH`, `ELSEVIER_MATH`, `IMS_JOURNAL`, `INFORMS_JOURNAL`, `MATHPROG`, `SIOPT`, `MOR`, `AOP`, `AAP`, `SPA`, `PTRF`, `FINSTOCH`, `SIFIN`, `MATHFIN`, `AOS`, `BERNOULLI`, `FOCM`, `SINUM`, `NUMMATH`, `MCOM`, `SIMA`, `CPAM`, `JFA`, `ARMA`, `CVPDE`, `INVENT`, `ANNALS`, `JAMS`, `TAMS`, `SICON`):
+```
+1. Introduction & Main Results (motivation, standing context, informal/formal headline theorems, comparison table vs. prior bounds, roadmap)
+2. Preliminaries & Standing Assumptions (notation, spaces/topologies/filtrations, explicit numbered assumptions)
+3. Auxiliary Lemmas & Structural Tools (isolated reusable lemmas with dependency map)
+4. Proof(s) of Main Theorem(s) (complete rigorous proofs in main body — do NOT hide central steps in an appendix)
+5. Extensions, Sharpness & Counterexamples (weakened hypotheses, lower bounds, boundary cases)
+6. Numerical Illustrations (optional — include where expected, e.g., SIOPT, COAP, OR, SIMODS, SINUM, SIFIN)
+7. Appendix (only lengthy routine calculations, standard facts, or supplementary tables/code details)
+— Total: flexible (~18–35+ pages per target journal norm; OR ~32 pp. double-spaced guideline)
+```
 
 **Method paper:**
 ```

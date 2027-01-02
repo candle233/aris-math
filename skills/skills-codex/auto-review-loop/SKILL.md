@@ -29,7 +29,9 @@ Autonomously iterate: review → implement fixes → re-review, until the extern
 - **REVIEWER_DIFFICULTY = medium** — Controls adversarial depth: `medium` uses normal Codex xhigh review through `spawn_agent` / `send_input`; `hard` adds Reviewer Memory and Debate Protocol; `nightmare` adds direct repository-reading adversarial verification by an independent reviewer.
 - **RENDER_HTML = true** — When `true` (default), auto-render `review-stage/AUTO_REVIEW.md` to HTML on loop termination via `/render-html`. Uses `--no-review` because this converts the existing traced review without adding another verdict. Set `false` to skip.
 
-> 💡 Override: `/auto-review-loop "topic" — compact: true, human checkpoint: true, difficulty: hard`
+> 💡 Override: `/auto-review-loop "topic" — compact: true, human checkpoint: true, difficulty: hard, venue: SIOPT`
+>
+> **Venue-Aware Reviewer Persona:** Resolve `[VENUE]` from inline `— venue:` → `.aris/venue.json` (`confirmed_by_human: true`) → domain inference from the manuscript artifacts. Look up `[REVIEWER_PERSONA]` in [`../shared-references/math-journal-catalog.md`](../shared-references/math-journal-catalog.md) (`analysis_pde_pure`, `optimization_or`, `prob_stoch_finance`, `stat_ml_compmath`, or `ml_conf_ieee`). Do **not** demand GPU/ML benchmarks on pure-math, analysis, PDE, probability, or theory-only optimization runs.
 
 ## Claude-Aligned Reviewer Memory and Debate
 
@@ -179,14 +181,14 @@ spawn_agent:
     - Raw results (verbatim files, not a summary): <path(s)>
     - Changed since last round: <changed-file paths> — read the diff, not my description
 
-    Please act as a senior ML reviewer (NeurIPS/ICML level). Start from the
-    assumption that the work is broken somewhere — your job is to find where.
+    Please act as [REVIEWER_PERSONA] for [VENUE] (see shared-references/math-journal-catalog.md).
+    Start from the assumption that the work is broken somewhere — your job is to find where.
     Be adversarial. Trust nothing the author tells you — verify everything
     yourself.
 
-    1. Score this work 1-10 for a top venue
+    1. Score this work 1-10 for [VENUE] (or target tier)
     2. List remaining critical weaknesses (ranked by severity)
-    3. For each weakness, specify the MINIMUM fix (experiment, analysis, or reframing)
+    3. For each weakness, specify the MINIMUM fix (proof step, counterexample, analysis, experiment, or reframing appropriate to [VENUE])
     4. State clearly: is this READY for submission? Yes/No/Almost
 
     Be brutally honest. If, after genuinely trying to break it, the work holds

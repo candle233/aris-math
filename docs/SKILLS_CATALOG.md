@@ -1,7 +1,7 @@
 # ARIS Skills Catalog
 
-Every skill that ships with ARIS, grouped by role. **47 skills** as of the
-latest update (Wave 1 literature consolidation folded 12 standalone search skills into `/research-lit` on-demand references); new skills land via PR and get added to the table below.
+Every skill that ships with ARIS, grouped by role. **48 skills** as of the
+latest update (Wave 1 literature consolidation folded 12 standalone search skills into `/research-lit` on-demand references; math-journal expansion added `/venue-match`); new skills land via PR and get added to the table below.
 
 - Each `Skill` link goes to the canonical `SKILL.md` (the LLM-readable spec).
 - `Role` is a one-line summary — see the `SKILL.md` for the full contract,
@@ -102,7 +102,7 @@ LaTeX generation, figure / diagram production, prose polishing.
 | Skill | Role | Requires |
 |---|---|---|
 | [`/paper-plan`](../skills/paper-plan/SKILL.md) | Generate a structured paper outline from review conclusions + experiment results — claims-evidence matrix, section structure, figure plan, citation scaffolding | None |
-| [`/paper-write`](../skills/paper-write/SKILL.md) | Section-by-section LaTeX generation (ICLR / NeurIPS / ICML / IEEE / ACL / AAAI / CVPR / ACM MM). Anti-hallucination BibTeX via DBLP / CrossRef | None |
+| [`/paper-write`](../skills/paper-write/SKILL.md) | Section-by-section LaTeX generation (ICLR / NeurIPS / ICML / IEEE / ACL / AAAI / CVPR / ACM MM + 8 math publisher templates: AMS, SIAM, Springer, Elsevier, IMS, INFORMS, JMLR, TMLR). Anti-hallucination BibTeX via DBLP / CrossRef | None |
 | [`/paper-figure`](../skills/paper-figure/SKILL.md) | Publication-quality matplotlib / seaborn plots + LaTeX comparison tables from experiment results | matplotlib / seaborn |
 | [`/mermaid-diagram`](../skills/mermaid-diagram/SKILL.md) | Generate Mermaid diagrams from requirements — flowcharts, sequence, class, ER, Gantt, with syntax verification | None |
 | [`/paper-compile`](../skills/paper-compile/SKILL.md) | Compile LaTeX paper to PDF — auto-fix errors, submission readiness checks | LaTeX (`latexmk`, `pdfinfo`) |
@@ -117,6 +117,7 @@ After-paper outputs and venue porting.
 |---|---|---|
 | [`/paper-slides`](../skills/paper-slides/SKILL.md) | Conference presentation — Beamer LaTeX → PDF + editable PPTX + speaker notes + full talk script | LaTeX, python-pptx |
 | [`/slides-polish`](../skills/slides-polish/SKILL.md) | Per-page Codex review + targeted python-pptx / Beamer fixes (font scaling, frame resize, banner-as-tcolorbox, italic leak guard, em-dash spacing, CJK font hint, anonymity placeholder discipline) | Codex MCP, python-pptx |
+| [`/venue-match`](../skills/venue-match/SKILL.md) | Content-driven target journal & venue recommender — profiles manuscript + prior-work `.bib`/literature venues, emits tiered shortlist (stretch / target / safe) across 33 math/theory journals + ML/IEEE venues, and writes `.aris/venue.json` only after explicit human confirmation | None (Python 3 stdlib; optional `/research-lit`) |
 
 (Orchestrators `/paper-talk` for the talk pipeline and `/resubmit-pipeline`
 for venue porting live under [Workflow Orchestrators](#%EF%B8%8F-workflow-orchestrators).)
